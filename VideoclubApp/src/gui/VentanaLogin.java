@@ -9,6 +9,8 @@ import java.awt.Image;
 
 import javax.swing.*;
 
+import main.GestorUsuarios;
+
 public class VentanaLogin extends JFrame {
 
 	/**
@@ -25,16 +27,15 @@ public class VentanaLogin extends JFrame {
 
 		JPanel mainPanel = new JPanel(new BorderLayout());
 		mainPanel.setBackground(Color.BLACK);
-		
-		
-		//panel norte
+
+		// panel norte
 		JPanel panelLogo = new JPanel();
 		panelLogo.setBackground(Color.BLACK);
-		
+
 		JLabel lblLogo = new JLabel();
 		ImageIcon logo = new ImageIcon("resources/images/logo_videoclub.png");
 		lblLogo.setIcon(new ImageIcon(logo.getImage().getScaledInstance(200, -1, Image.SCALE_SMOOTH)));
-		
+
 		panelLogo.add(lblLogo);
 		mainPanel.add(panelLogo, BorderLayout.NORTH);
 
@@ -49,13 +50,13 @@ public class VentanaLogin extends JFrame {
 
 		JLabel lblCorreo = new JLabel("Correo: ");
 		lblCorreo.setForeground(Color.WHITE);
-		lblCorreo.setPreferredSize(new Dimension(120,25));
-		
+		lblCorreo.setPreferredSize(new Dimension(120, 25));
+
 		txtCorreo = new JTextField(20);
-		
+
 		panelCorreo.add(lblCorreo);
 		panelCorreo.add(txtCorreo);
-		
+
 		panelCampos.add(panelCorreo);
 
 		// contraseña
@@ -64,67 +65,71 @@ public class VentanaLogin extends JFrame {
 
 		JLabel lblPassword = new JLabel("Contraseña:");
 		lblPassword.setForeground(Color.WHITE);
-		lblPassword.setPreferredSize(new Dimension(120,25));
+		lblPassword.setPreferredSize(new Dimension(120, 25));
 
 		txtPassword = new JPasswordField(20);
 
 		panelPassword.add(lblPassword);
 		panelPassword.add(txtPassword);
 
-		
 		panelCampos.add(panelPassword);
-		
-		//boton iniciar sesion
+
+		// boton iniciar sesion
 		JPanel panelBotonSesion = new JPanel();
 		panelBotonSesion.setBackground(Color.BLACK);
-		
+
 		JButton btnLogin = new JButton("Iniciar sesión");
 		btnLogin.setBackground(new Color(255, 195, 40));
-		
-		btnLogin.addActionListener(e->{
-			if(txtCorreo.getText().isEmpty()) {
+
+		btnLogin.addActionListener(e -> {
+			if (txtCorreo.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu correo.");
-			}
-			else if(txtPassword.getPassword().length == 0) {
+			} else if (txtPassword.getPassword().length == 0) {
 				JOptionPane.showMessageDialog(this, "Introduce tu contraseña.");
-			}else {
-				// esta parte esta asi porque falta la BD y para poder ver la ventana de las peliculas
-				new VentanaPeliculas(false);
-				dispose();
+			} else {
+				GestorUsuarios gestor = new GestorUsuarios();
+
+				int idUsuario = gestor.iniciarSesion(txtCorreo.getText(), new String(txtPassword.getPassword()));
+
+				if (idUsuario == -1) {
+					JOptionPane.showMessageDialog(this, "No se ha podido iniciar sesión, correo o contraseña incorrecta.");
+				} else {
+					new VentanaCatalogo(idUsuario);
+					dispose();
+				}
 			}
 
 		});
 		panelBotonSesion.add(btnLogin);
-		
+
 		panelCampos.add(panelBotonSesion);
 
 		mainPanel.add(panelCampos, BorderLayout.CENTER);
-		
-		//panel sur de registro
-		JPanel panelRegistro = new JPanel(new GridLayout(2,1,5,5));
+
+		// panel sur de registro
+		JPanel panelRegistro = new JPanel(new GridLayout(2, 1, 5, 5));
 		panelRegistro.setBackground(Color.BLACK);
-		
+
 		JLabel lblRegistro = new JLabel("¿Aún no tienes cuenta?", SwingConstants.CENTER);
 		lblRegistro.setForeground(Color.GRAY);
 		panelRegistro.add(lblRegistro);
-		
+
 		JButton btnRegistro = new JButton("Registrarse");
 		btnRegistro.setBackground(new Color(220, 35, 40));
 		btnRegistro.setForeground(Color.WHITE);
-		
-		btnRegistro.addActionListener(e->{
+
+		btnRegistro.addActionListener(e -> {
 			new VentanaRegistro();
 			dispose();
 		});
-		
+
 		JPanel panelBotonRegistro = new JPanel(new FlowLayout(FlowLayout.CENTER));
 		panelBotonRegistro.setBackground(Color.BLACK);
 		panelBotonRegistro.add(btnRegistro);
 
 		panelRegistro.add(panelBotonRegistro);
-		
-		mainPanel.add(panelRegistro,BorderLayout.SOUTH);
-		
+
+		mainPanel.add(panelRegistro, BorderLayout.SOUTH);
 
 		this.add(mainPanel);
 		this.setSize(800, 600);
@@ -133,4 +138,10 @@ public class VentanaLogin extends JFrame {
 
 	}
 
+	public static void main(String[] args) {
+	    SwingUtilities.invokeLater(() -> {
+	        new VentanaLogin();
+	    });
+	}
+	
 }

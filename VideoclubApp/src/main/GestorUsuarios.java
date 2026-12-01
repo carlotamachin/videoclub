@@ -1,0 +1,125 @@
+package main;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
+public class GestorUsuarios {
+
+	protected static final String DATABASE_FILE = "resources/database/videoclub.db";
+
+	protected static final String CONNECTION_STRING = "jdbc:sqlite:" + DATABASE_FILE;
+
+	public boolean existeCorreo(String correo) {
+		boolean existe = true;
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING)) {
+
+			String sql = "SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER(?)";
+			PreparedStatement pstmt = con.prepareStatement(sql);
+
+			pstmt.setString(1, correo.trim());
+
+			ResultSet rs = pstmt.executeQuery();
+
+			existe = rs.next();
+
+			rs.close();
+			pstmt.close();
+
+		} catch (Exception e) {
+			System.err.println("Error al comprobar el correo: " + e.getMessage());
+			e.printStackTrace();
+		}
+
+		return existe;
+	}
+
+	public boolean registrarUsuario(String nombre, String apellidos, String correo, String usuario, String password) {
+
+		boolean registrado = false;
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING)) {
+
+			String sql = "INSERT INTO usuarios (nombre, apellidos, email, usuario, password_hash, tipo_usuario) VALUES (?, ?, ?, ?, ?, ?)";
+
+			PreparedStatement pstmt = con.prepareStatement(sql);
+
+			pstmt.setString(1, nombre.trim());
+			pstmt.setString(2, apellidos.trim());
+			pstmt.setString(3, correo.trim());
+			pstmt.setString(4, usuario.trim());
+			pstmt.setString(5, password);
+			pstmt.setString(6, "cliente");
+
+			if (pstmt.executeUpdate() == 1) {
+				registrado = true;
+			}
+
+			pstmt.close();
+
+		} catch (Exception e) {
+			System.err.println("Error al registrar el usuario: " + e.getMessage());
+			e.printStackTrace();
+		}
+
+		return registrado;
+	}
+
+	public int iniciarSesion(String correo, String password) {
+		int idUsuario = -1;
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING)) {
+
+			String sql = "SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER(?) AND password_hash = ?";
+
+			PreparedStatement pstmt = con.prepareStatement(sql);
+
+			pstmt.setString(1, correo.trim());
+			pstmt.setString(2, password);
+
+			ResultSet rs = pstmt.executeQuery();
+
+			if (rs.next()) {
+				idUsuario = rs.getInt("id_usuario");
+			}
+
+			rs.close();
+			pstmt.close();
+
+		} catch (Exception e) {
+			System.err.println("Error al iniciar sesión: " + e.getMessage());
+			e.printStackTrace();
+		}
+
+		return idUsuario;
+	}
+
+	public String obtenerTipoUsuario(int idUsuario) {
+		String tipo = null;
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING)) {
+
+			String sql = "SELECT tipo_usuario FROM usuarios WHERE id_usuario = ?";
+			PreparedStatement pstmt = con.prepareStatement(sql);
+
+			pstmt.setInt(1, idUsuario);
+
+			ResultSet rs = pstmt.executeQuery();
+
+			if (rs.next()) {
+				tipo = rs.getString("tipo_usuario");
+			}
+
+			rs.close();
+			pstmt.close();
+
+		} catch (Exception e) {
+			System.err.println("Error al consultar el tipo de usuario: " + e.getMessage());
+			e.printStackTrace();
+		}
+
+		return tipo;
+	}
+}
