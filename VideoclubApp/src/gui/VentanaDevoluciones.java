@@ -3,6 +3,7 @@ package gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Image;
 
@@ -20,214 +21,233 @@ import javax.swing.SwingUtilities;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
+import main.GestorUsuarios;
+
 public class VentanaDevoluciones extends JFrame {
 
-    private static final long serialVersionUID = 1L;
+	private static final long serialVersionUID = 1L;
 
-    private JPanel mainPanel;
-    private JTable tablaDevoluciones;
-    private DefaultTableModel modeloDevoluciones;
-    private JTextField txtBuscarCliente;
+	private JPanel mainPanel;
+	private JTable tablaDevoluciones;
+	private DefaultTableModel modeloDevoluciones;
+	private JTextField txtBuscarCliente;
+	private int idUsuario;
 
-    public VentanaDevoluciones() {
+	public VentanaDevoluciones(int idUsuario) {
+		this.idUsuario = idUsuario;
 
-        setTitle("Videoclub - Gestión de devoluciones");
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+		setTitle("Videoclub - Gestión de devoluciones");
+		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
-        mainPanel = new JPanel(new BorderLayout(10, 15));
-        mainPanel.setBackground(Color.BLACK);
+		mainPanel = new JPanel(new BorderLayout(10, 15));
+		mainPanel.setBackground(Color.BLACK);
 
-        cargarComponentes();
+		cargarComponentes();
 
-        add(mainPanel);
-        setSize(900, 600);
-        setLocationRelativeTo(null);
-        setVisible(true);
-    }
+		add(mainPanel);
+		setSize(900, 600);
+		setLocationRelativeTo(null);
+		setVisible(true);
+	}
 
-    private void cargarComponentes() {
+	private void cargarComponentes() {
 
-        // Panel superior: logo y titulo
-        JPanel panelSuperior = new JPanel(new BorderLayout());
-        panelSuperior.setBackground(Color.BLACK);
+		// Panel superior: logo y titulo
+		JPanel panelSuperior = new JPanel(new BorderLayout());
+		panelSuperior.setBackground(Color.BLACK);
 
-        JLabel lblLogo = new JLabel();
+		JPanel panelCabecera = new JPanel(new BorderLayout());
+		panelCabecera.setBackground(Color.BLACK);
 
-        ImageIcon logo = new ImageIcon(
-            "resources/images/logo_videoclub.png"
-        );
+		JPanel panelIzquierda = new JPanel();
+		panelIzquierda.setBackground(Color.BLACK);
 
-        if (logo.getIconWidth() > 0) {
-            lblLogo.setIcon(new ImageIcon(
-                logo.getImage().getScaledInstance(
-                    150, -1, Image.SCALE_SMOOTH
-                )
-            ));
-        }
+		JLabel lblLogo = new JLabel();
+		lblLogo.setIcon(cargarImagen("resources/images/logo_videoclub.png", new Dimension(60, 60)));
 
-        lblLogo.setHorizontalAlignment(SwingConstants.CENTER);
-        panelSuperior.add(lblLogo, BorderLayout.NORTH);
+		GestorUsuarios gestor = new GestorUsuarios();
+		String nombre = gestor.obtenerNombreUsuario(idUsuario);
 
-        JLabel lblTitulo = new JLabel(
-            "GESTIÓN DE DEVOLUCIONES",
-            SwingConstants.CENTER
-        );
-        lblTitulo.setForeground(Color.WHITE);
+		JLabel lblSaludo = new JLabel("Hola, " + nombre);
+		lblSaludo.setForeground(Color.WHITE);
 
-        panelSuperior.add(lblTitulo, BorderLayout.CENTER);
+		panelIzquierda.add(lblLogo);
+		panelIzquierda.add(lblSaludo);
 
-        // Buscador de clientes
-        JPanel panelBusqueda = new JPanel(
-            new FlowLayout(FlowLayout.CENTER, 10, 10)
-        );
-        panelBusqueda.setBackground(Color.BLACK);
+		panelCabecera.add(panelIzquierda, BorderLayout.WEST);
 
-        JLabel lblBuscar = new JLabel("Buscar cliente:");
-        lblBuscar.setForeground(Color.WHITE);
+		JPanel panelDerecha = new JPanel();
+		panelDerecha.setBackground(Color.BLACK);
 
-        txtBuscarCliente = new JTextField(20);
+		JButton btnInicio = new JButton("Menú");
+		btnInicio.setBackground(new Color(255, 195, 40));
+		btnInicio.setForeground(Color.BLACK);
 
-        JButton btnBuscar = new JButton("Buscar");
-        btnBuscar.setBackground(new Color(255, 195, 40));
+		btnInicio.addActionListener(e -> {
+			new VentanaMenuAdmin(idUsuario);
+			dispose();
+		});
 
-        btnBuscar.addActionListener(e -> buscarCliente());
+		JButton btnClientes = new JButton("Clientes");
+		btnClientes.setBackground(new Color(255, 195, 40));
+		btnClientes.setForeground(Color.BLACK);
 
-        panelBusqueda.add(lblBuscar);
-        panelBusqueda.add(txtBuscarCliente);
-        panelBusqueda.add(btnBuscar);
+		btnClientes.addActionListener(e -> {
+			new VentanaClientes(idUsuario);
+			dispose();
+		});
 
-        panelSuperior.add(panelBusqueda, BorderLayout.SOUTH);
+		JButton btnPeliculas = new JButton("Películas");
+		btnPeliculas.setBackground(new Color(255, 195, 40));
+		btnPeliculas.setForeground(Color.BLACK);
 
-        mainPanel.add(panelSuperior, BorderLayout.NORTH);
+		btnPeliculas.addActionListener(e -> {
+			new VentanaPeliculas(true, idUsuario);
+			dispose();
+		});
 
-        // Tabla de alquileres pendientes
-        String[] columnas = {
-            "ID", "Cliente", "Película",
-            "Fecha alquiler", "Fecha límite"
-        };
+		JButton btnDevoluciones = new JButton("Devoluciones");
+		btnDevoluciones.setBackground(new Color(220, 35, 40));
+		btnDevoluciones.setForeground(Color.WHITE);
+		btnDevoluciones.setEnabled(false);
 
-        modeloDevoluciones = new DefaultTableModel(columnas, 0) {
+		panelDerecha.add(btnInicio);
+		panelDerecha.add(btnClientes);
+		panelDerecha.add(btnPeliculas);
+		panelDerecha.add(btnDevoluciones);
 
-            private static final long serialVersionUID = 1L;
+		panelCabecera.add(panelDerecha, BorderLayout.EAST);
+		panelSuperior.add(panelCabecera, BorderLayout.NORTH);
 
-            @Override
-            public boolean isCellEditable(int fila, int columna) {
-                return false;
-            }
-        };
+		JLabel lblTitulo = new JLabel("GESTIÓN DE DEVOLUCIONES", SwingConstants.CENTER);
+		lblTitulo.setForeground(Color.WHITE);
 
-        tablaDevoluciones = new JTable(modeloDevoluciones);
-        tablaDevoluciones.setRowHeight(30);
-        tablaDevoluciones.setSelectionMode(
-            ListSelectionModel.SINGLE_SELECTION
-        );
+		panelSuperior.add(lblTitulo, BorderLayout.CENTER);
 
-        // Datos ficticios para el primer prototipo
-        cargarAlquileres();
+		// Buscador de clientes
+		JPanel panelBusqueda = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+		panelBusqueda.setBackground(Color.BLACK);
 
-        JScrollPane scrollTabla = new JScrollPane(tablaDevoluciones);
-        mainPanel.add(scrollTabla, BorderLayout.CENTER);
+		JLabel lblBuscar = new JLabel("Buscar cliente:");
+		lblBuscar.setForeground(Color.WHITE);
 
-        // Panel inferior: boton de devolver
-        JPanel panelBotones = new JPanel(
-            new FlowLayout(FlowLayout.CENTER)
-        );
-        panelBotones.setBackground(Color.BLACK);
+		txtBuscarCliente = new JTextField(20);
 
-        JButton btnDevolver = new JButton("Registrar devolución");
-        btnDevolver.setBackground(new Color(255, 195, 40));
+		JButton btnBuscar = new JButton("Buscar");
+		btnBuscar.setBackground(new Color(255, 195, 40));
 
-        btnDevolver.addActionListener(e -> registrarDevolucion());
+		btnBuscar.addActionListener(e -> buscarCliente());
 
-        panelBotones.add(btnDevolver);
-        mainPanel.add(panelBotones, BorderLayout.SOUTH);
-    }
+		panelBusqueda.add(lblBuscar);
+		panelBusqueda.add(txtBuscarCliente);
+		panelBusqueda.add(btnBuscar);
 
-    // Muestra los alquileres de ejemplo
-    private void cargarAlquileres() {
+		panelSuperior.add(panelBusqueda, BorderLayout.SOUTH);
 
-        modeloDevoluciones.setRowCount(0);
+		mainPanel.add(panelSuperior, BorderLayout.NORTH);
 
-        modeloDevoluciones.addRow(new Object[] {
-            1, "María", "Titanic",
-            "2026-10-26", "2026-10-29"
-        });
+		// Tabla de alquileres pendientes
+		String[] columnas = { "ID", "Cliente", "Película", "Fecha alquiler", "Fecha límite" };
 
-        modeloDevoluciones.addRow(new Object[] {
-            2, "Carlos", "Coco",
-            "2026-10-27", "2026-10-30"
-        });
-    }
+		modeloDevoluciones = new DefaultTableModel(columnas, 0) {
 
-    // Busca alquileres por nombre del cliente
-    private void buscarCliente() {
+			private static final long serialVersionUID = 1L;
 
-        String nombre = txtBuscarCliente.getText().trim();
+			@Override
+			public boolean isCellEditable(int fila, int columna) {
+				return false;
+			}
+		};
 
-        // Primero mostramos todos los alquileres
-        cargarAlquileres();
+		tablaDevoluciones = new JTable(modeloDevoluciones);
+		tablaDevoluciones.setRowHeight(30);
+		tablaDevoluciones.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-        if (nombre.isEmpty()) {
-            return;
-        }
+		// Datos ficticios para el primer prototipo
+		cargarAlquileres();
 
-        // Recorremos la tabla de abajo hacia arriba
-        for (int i = modeloDevoluciones.getRowCount() - 1;
-                i >= 0; i--) {
+		JScrollPane scrollTabla = new JScrollPane(tablaDevoluciones);
+		mainPanel.add(scrollTabla, BorderLayout.CENTER);
 
-            String cliente = modeloDevoluciones.getValueAt(
-                i, 1
-            ).toString();
+		// Panel inferior: boton de devolver
+		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.CENTER));
+		panelBotones.setBackground(Color.BLACK);
 
-            if (!cliente.toLowerCase().contains(
-                    nombre.toLowerCase())) {
+		JButton btnDevolver = new JButton("Registrar devolución");
+		btnDevolver.setBackground(new Color(255, 195, 40));
 
-                modeloDevoluciones.removeRow(i);
-            }
-        }
-    }
+		btnDevolver.addActionListener(e -> registrarDevolucion());
 
-    private void registrarDevolucion() {
+		panelBotones.add(btnDevolver);
+		mainPanel.add(panelBotones, BorderLayout.SOUTH);
+	}
 
-        int fila = tablaDevoluciones.getSelectedRow();
+	// Muestra los alquileres de ejemplo
+	private void cargarAlquileres() {
 
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Selecciona un alquiler de la tabla."
-            );
-            return;
-        }
+		modeloDevoluciones.setRowCount(0);
 
-        int filaModelo = tablaDevoluciones.convertRowIndexToModel(fila);
+		modeloDevoluciones.addRow(new Object[] { 1, "María", "Titanic", "2026-10-26", "2026-10-29" });
 
-        String cliente = modeloDevoluciones.getValueAt(
-            filaModelo, 1
-        ).toString();
+		modeloDevoluciones.addRow(new Object[] { 2, "Carlos", "Coco", "2026-10-27", "2026-10-30" });
+	}
 
-        String pelicula = modeloDevoluciones.getValueAt(
-            filaModelo, 2
-        ).toString();
+	// Busca alquileres por nombre del cliente
+	private void buscarCliente() {
 
-        int respuesta = JOptionPane.showConfirmDialog(
-            this,
-            "¿Registrar la devolución de " + pelicula
-                + " del cliente " + cliente + "?",
-            "Confirmar devolución",
-            JOptionPane.YES_NO_OPTION
-        );
+		String nombre = txtBuscarCliente.getText().trim();
 
-        if (respuesta == JOptionPane.YES_OPTION) {
-            JOptionPane.showMessageDialog(
-                this,
-                "La devolución real se implementará más adelante."
-            );
-        }
-    }
+		// Primero mostramos todos los alquileres
+		cargarAlquileres();
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            new VentanaDevoluciones();
-        });
-    }
+		if (nombre.isEmpty()) {
+			return;
+		}
+
+		// Recorremos la tabla de abajo hacia arriba
+		for (int i = modeloDevoluciones.getRowCount() - 1; i >= 0; i--) {
+
+			String cliente = modeloDevoluciones.getValueAt(i, 1).toString();
+
+			if (!cliente.toLowerCase().contains(nombre.toLowerCase())) {
+
+				modeloDevoluciones.removeRow(i);
+			}
+		}
+	}
+
+	private void registrarDevolucion() {
+
+		int fila = tablaDevoluciones.getSelectedRow();
+
+		if (fila == -1) {
+			JOptionPane.showMessageDialog(this, "Selecciona un alquiler de la tabla.");
+			return;
+		}
+
+		int filaModelo = tablaDevoluciones.convertRowIndexToModel(fila);
+
+		String cliente = modeloDevoluciones.getValueAt(filaModelo, 1).toString();
+
+		String pelicula = modeloDevoluciones.getValueAt(filaModelo, 2).toString();
+
+		int respuesta = JOptionPane.showConfirmDialog(this,
+				"¿Registrar la devolución de " + pelicula + " del cliente " + cliente + "?", "Confirmar devolución",
+				JOptionPane.YES_NO_OPTION);
+
+		if (respuesta == JOptionPane.YES_OPTION) {
+			JOptionPane.showMessageDialog(this, "La devolución real se implementará más adelante.");
+		}
+	}
+
+	private ImageIcon cargarImagen(String imagen, Dimension dimension) {
+		ImageIcon imageIcon = new ImageIcon(imagen);
+
+		Image img = imageIcon.getImage();
+
+		Image newimg = img.getScaledInstance((int) dimension.getWidth(), (int) dimension.getHeight(),
+				Image.SCALE_SMOOTH);
+
+		return new ImageIcon(newimg);
+	}
 }

@@ -92,10 +92,21 @@ public class VentanaLogin extends JFrame {
 				int idUsuario = gestor.iniciarSesion(txtCorreo.getText(), new String(txtPassword.getPassword()));
 
 				if (idUsuario == -1) {
-					JOptionPane.showMessageDialog(this, "No se ha podido iniciar sesión, correo o contraseña incorrecta.");
+					JOptionPane.showMessageDialog(this,
+							"No se ha podido iniciar sesión, correo o contraseña incorrecta.");
 				} else {
-					new VentanaCatalogo(idUsuario);
-					dispose();
+					String tipo = gestor.obtenerTipoUsuario(idUsuario);
+
+					if (tipo.equals("administrador")) {
+						new VentanaMenuAdmin(idUsuario);
+						dispose();
+					} else if (tipo.equals("cliente")) {
+						VentanaCatalogo ventana = new VentanaCatalogo(idUsuario);
+						ventana.setVisible(true);
+						dispose();
+					} else {
+						JOptionPane.showMessageDialog(this, "No se ha podido identificar el tipo de usuario.");
+					}
 				}
 			}
 
@@ -139,9 +150,9 @@ public class VentanaLogin extends JFrame {
 	}
 
 	public static void main(String[] args) {
-	    SwingUtilities.invokeLater(() -> {
-	        new VentanaLogin();
-	    });
+		SwingUtilities.invokeLater(() -> {
+			new VentanaLogin();
+		});
 	}
-	
+
 }
