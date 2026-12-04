@@ -17,6 +17,8 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
+import main.GestorUsuarios;
+
 public class VentanaRegistro extends JFrame {
 
 	private static final long serialVersionUID = 1L;
@@ -66,7 +68,7 @@ public class VentanaRegistro extends JFrame {
 
 		JLabel lblNombre = new JLabel("Nombre:");
 		lblNombre.setForeground(Color.WHITE);
-		lblNombre.setPreferredSize(new Dimension(120,25));
+		lblNombre.setPreferredSize(new Dimension(120, 25));
 
 		txtNombre = new JTextField(20);
 
@@ -81,7 +83,7 @@ public class VentanaRegistro extends JFrame {
 
 		JLabel lblApellidos = new JLabel("Apellidos:");
 		lblApellidos.setForeground(Color.WHITE);
-		lblApellidos.setPreferredSize(new Dimension(120,25));
+		lblApellidos.setPreferredSize(new Dimension(120, 25));
 
 		txtApellidos = new JTextField(20);
 
@@ -96,7 +98,7 @@ public class VentanaRegistro extends JFrame {
 
 		JLabel lblEmail = new JLabel("Correo:");
 		lblEmail.setForeground(Color.WHITE);
-		lblEmail.setPreferredSize(new Dimension(120,25));
+		lblEmail.setPreferredSize(new Dimension(120, 25));
 
 		txtEmail = new JTextField(20);
 
@@ -111,7 +113,7 @@ public class VentanaRegistro extends JFrame {
 
 		JLabel lblUsuario = new JLabel("Usuario:");
 		lblUsuario.setForeground(Color.WHITE);
-		lblUsuario.setPreferredSize(new Dimension(120,25));
+		lblUsuario.setPreferredSize(new Dimension(120, 25));
 
 		txtUsuario = new JTextField(20);
 
@@ -123,25 +125,25 @@ public class VentanaRegistro extends JFrame {
 		// contraseña
 		JPanel panelPassword = new JPanel();
 		panelPassword.setBackground(Color.BLACK);
-		
+
 		JLabel lblPassword = new JLabel("Contraseña:");
 		lblPassword.setForeground(Color.WHITE);
-		lblPassword.setPreferredSize(new Dimension(120,25));
-		
+		lblPassword.setPreferredSize(new Dimension(120, 25));
+
 		txtPassword = new JPasswordField(20);
-		
+
 		panelPassword.add(lblPassword);
 		panelPassword.add(txtPassword);
 
 		panelCampos.add(panelPassword);
-		
-		//repetir contraseña
+
+		// repetir contraseña
 		JPanel panelRepetirPassword = new JPanel();
 		panelRepetirPassword.setBackground(Color.BLACK);
 
 		JLabel lblRepetirPassword = new JLabel("Repetir contraseña:");
 		lblRepetirPassword.setForeground(Color.WHITE);
-		lblRepetirPassword.setPreferredSize(new Dimension(120,25));
+		lblRepetirPassword.setPreferredSize(new Dimension(120, 25));
 
 		txtRepetirPassword = new JPasswordField(20);
 
@@ -150,53 +152,64 @@ public class VentanaRegistro extends JFrame {
 
 		panelCampos.add(panelRepetirPassword);
 
-		
-		//boton registrarse
+		// boton registrarse
 		JPanel panelBotonRegistro = new JPanel();
 		panelBotonRegistro.setBackground(Color.BLACK);
 
 		JButton btnRegistro = new JButton("Registrarse");
 		btnRegistro.setBackground(new Color(255, 195, 40));
-		
-		btnRegistro.addActionListener(e->{
-			if(txtNombre.getText().isEmpty()) {
+
+		btnRegistro.addActionListener(e -> {
+			if (txtNombre.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu nombre.");
-			}
-			else if(txtApellidos.getText().isEmpty()) {
+			} else if (txtApellidos.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tus apellidos.");
-			}
-			else if(txtEmail.getText().isEmpty()) {
+			} else if (txtEmail.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu correo.");
-				
-			}else if(txtUsuario.getText().isEmpty()) {
+
+			} else if (txtUsuario.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu nombre de usuario.");
-			}
-			else if(txtPassword.getPassword().length == 0) {
+			} else if (txtPassword.getPassword().length == 0) {
 				JOptionPane.showMessageDialog(this, "Introduce tu contraseña.");
-			}else if(txtRepetirPassword.getPassword().length == 0) {
+			} else if (txtRepetirPassword.getPassword().length == 0) {
 				JOptionPane.showMessageDialog(this, "Repite tu contraseña.");
-			}
-			else if(!new String(txtPassword.getPassword()).equals(new String(txtRepetirPassword.getPassword()))){
+			} else if (!new String(txtPassword.getPassword()).equals(new String(txtRepetirPassword.getPassword()))) {
 				JOptionPane.showMessageDialog(this, "Las contraseñas no coinciden.");
-			}
-			else {
-				//falta conectar la BD para registrar el nuevo cliente
+			} else {
+				GestorUsuarios gestor = new GestorUsuarios();
+
+				String correo = txtEmail.getText().trim();
+
+				if (gestor.existeCorreo(correo)) {
+					JOptionPane.showMessageDialog(this, "El correo ya está registrado.");
+				} else {
+					boolean registrado = gestor.registrarUsuario(txtNombre.getText(), txtApellidos.getText(), correo,
+							txtUsuario.getText(), new String(txtPassword.getPassword()));
+
+					if (registrado) {
+						
+						JOptionPane.showMessageDialog(this, "Usuario registrado correctamente.");
+
+						new VentanaLogin();
+						dispose();
+					} else {
+						JOptionPane.showMessageDialog(this, "No se ha podido registrar el usuario.");
+					}
+				}
 			}
 		});
-		
+
 		panelBotonRegistro.add(btnRegistro);
 
 		panelCampos.add(panelBotonRegistro);
 
 		mainPanel.add(panelCampos, BorderLayout.CENTER);
-		
-		//panel sur para volver al login
+
+		// panel sur para volver al login
 		JPanel panelLogin = new JPanel(new GridLayout(2, 1, 5, 5));
 		panelLogin.setBackground(Color.BLACK);
 
-		JLabel lblLogin = new JLabel(
-		    "¿Ya tienes cuenta?", SwingConstants.CENTER
-		);
+		JLabel lblLogin = new JLabel("¿Ya tienes cuenta?", SwingConstants.CENTER);
 		lblLogin.setForeground(Color.GRAY);
 		panelLogin.add(lblLogin);
 
@@ -205,8 +218,8 @@ public class VentanaRegistro extends JFrame {
 		btnLogin.setForeground(Color.WHITE);
 
 		btnLogin.addActionListener(e -> {
-		    new VentanaLogin();
-		    dispose();
+			new VentanaLogin();
+			dispose();
 		});
 
 		JPanel panelBotonLogin = new JPanel();
@@ -218,5 +231,11 @@ public class VentanaRegistro extends JFrame {
 
 		mainPanel.add(panelLogin, BorderLayout.SOUTH);
 	}
+	public static void main(String[] args) {
+	    javax.swing.SwingUtilities.invokeLater(() -> {
+	        new VentanaRegistro();
+	    });
+	}
 
 }
+
