@@ -210,7 +210,7 @@ public class VentanaCatalogo extends JFrame {
 			if (!peliculasCarrusel.isEmpty()) {
 				Pelicula pelicula = peliculasCarrusel.get(posicionCarrusel);
 
-				VentanaDetallesPelicula ventana = new VentanaDetallesPelicula(pelicula.id, idUsuario);
+				VentanaDetallesPelicula ventana = new VentanaDetallesPelicula(pelicula.id, idUsuario, peliculas);
 
 				ventana.setVisible(true);
 			}
@@ -402,7 +402,7 @@ public class VentanaCatalogo extends JFrame {
 		btnDetalles.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
 		btnDetalles.addActionListener(e -> {
-			VentanaDetallesPelicula ventana = new VentanaDetallesPelicula(pelicula.id, idUsuario);
+			VentanaDetallesPelicula ventana = new VentanaDetallesPelicula(pelicula.id, idUsuario,peliculas);
 
 			ventana.setVisible(true);
 		});
@@ -509,7 +509,7 @@ public class VentanaCatalogo extends JFrame {
 	// CLASE INTERNA PELÍCULA
 	// =========================================
 
-	private static class Pelicula {
+	static class Pelicula {
 
 		int id;
 		String titulo;
