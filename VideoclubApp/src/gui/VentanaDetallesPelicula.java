@@ -13,6 +13,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import javax.swing.BorderFactory;
@@ -43,6 +44,9 @@ public class VentanaDetallesPelicula extends JFrame {
     private int idUsuario;
 
     private double precioAlquilerFinal;
+    private String generoPelicula;
+
+    private ArrayList<VentanaCatalogo.Pelicula> peliculasCatalogo;
 
     private JLabel[] estrellas = new JLabel[5];
     private JLabel lblValoracion;
@@ -54,12 +58,16 @@ public class VentanaDetallesPelicula extends JFrame {
     private final Color ROJO = new Color(229, 9, 20);
 
     public VentanaDetallesPelicula(int idPelicula, int idUsuario) {
+        this(idPelicula, idUsuario, new ArrayList<>());
+    }
+    
+    public VentanaDetallesPelicula(int idPelicula, int idUsuario,  ArrayList<VentanaCatalogo.Pelicula> peliculasCatalogo) {
 
         this.idPelicula = idPelicula;
         this.idUsuario = idUsuario;
-
+        this.peliculasCatalogo = peliculasCatalogo;
         setTitle("Detalles de la película");
-        setSize(500, 580);
+        setSize(700, 750);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
@@ -142,7 +150,24 @@ public class VentanaDetallesPelicula extends JFrame {
 
         panelSuperior.add(scrollDescripcion, BorderLayout.SOUTH);
 
-        add(panelSuperior, BorderLayout.CENTER);
+     // Primero cargar los datos de la película
+        cargarPelicula();
+
+        // Después crear el panel de recomendaciones
+        JPanel panelContenido = new JPanel(new BorderLayout());
+        panelContenido.setBackground(FONDO);
+
+        panelContenido.add(panelSuperior, BorderLayout.CENTER);
+        panelContenido.add(
+                crearPanelRecomendaciones(),
+                BorderLayout.SOUTH
+        );
+
+        JScrollPane scrollContenido = new JScrollPane(panelContenido);
+        scrollContenido.setBorder(null);
+        scrollContenido.getViewport().setBackground(FONDO);
+
+        add(scrollContenido, BorderLayout.CENTER);
 
         // Botón
         btnAlquilar.setBackground(ROJO);
@@ -156,8 +181,6 @@ public class VentanaDetallesPelicula extends JFrame {
 
         add(btnAlquilar, BorderLayout.SOUTH);
 
-        // Cargar información de la película
-        cargarPelicula();
 
         // Mostrar el texto correcto del botón
         actualizarBotonAlquiler();
@@ -287,8 +310,10 @@ public class VentanaDetallesPelicula extends JFrame {
                             "Título: " + resultado.getString("titulo")
                     );
 
+                    generoPelicula = resultado.getString("genero");
+
                     lblGenero.setText(
-                            "Género: " + resultado.getString("genero")
+                            "Género: " + generoPelicula
                     );
 
                     lblAnio.setText(
@@ -598,7 +623,114 @@ public class VentanaDetallesPelicula extends JFrame {
             e.printStackTrace();
         }
     }
+ // =========================================
+ // RECOMENDACIONES RECURSIVAS
+ // =========================================
 
+ private ArrayList<VentanaCatalogo.Pelicula> obtenerRecomendaciones() {
+
+     ArrayList<VentanaCatalogo.Pelicula> recomendaciones =
+             new ArrayList<>();
+
+     buscarRecomendaciones(0, recomendaciones);
+
+     return recomendaciones;
+ }
+
+ private void buscarRecomendaciones(
+         int indice,
+         ArrayList<VentanaCatalogo.Pelicula> recomendaciones) {
+
+     // Caso base: hemos recorrido todas las películas
+     // o ya tenemos cuatro recomendaciones.
+     if (indice >= peliculasCatalogo.size()
+             || recomendaciones.size() >= 4) {
+         return;
+     }
+
+     VentanaCatalogo.Pelicula actual =
+             peliculasCatalogo.get(indice);
+
+     // Comprobar si pertenece al mismo género
+     if (generoPelicula != null
+             && actual.genero != null
+             && actual.genero.equalsIgnoreCase(generoPelicula.trim())
+             && actual.id != idPelicula) {
+
+         recomendaciones.add(actual);
+     }
+
+     // Llamada recursiva: pasar a la siguiente película
+     buscarRecomendaciones(indice + 1, recomendaciones);
+ }
+ 
+ private JPanel crearPanelRecomendaciones() {
+
+	    JPanel panel = new JPanel(new BorderLayout(10, 10));
+	    panel.setBackground(FONDO);
+	    panel.setBorder(
+	            BorderFactory.createEmptyBorder(15, 10, 15, 10)
+	    );
+
+	    JLabel titulo = new JLabel("Películas que te pueden gustar");
+	    titulo.setForeground(Color.WHITE);
+	    titulo.setFont(new Font("Arial", Font.BOLD, 18));
+
+	    panel.add(titulo, BorderLayout.NORTH);
+
+	    JPanel lista = new JPanel(new GridLayout(1, 0, 10, 10));
+	    lista.setBackground(FONDO);
+
+	    ArrayList<VentanaCatalogo.Pelicula> recomendaciones =
+	            obtenerRecomendaciones();
+
+	    if (recomendaciones.isEmpty()) {
+
+	        JLabel mensaje = new JLabel(
+	                "No hay recomendaciones disponibles"
+	        );
+	        mensaje.setForeground(Color.WHITE);
+
+	        lista.add(mensaje);
+
+	    } else {
+
+	        for (VentanaCatalogo.Pelicula pelicula : recomendaciones) {
+
+	            JButton boton = new JButton(
+	                    "<html><center>"
+	                    + pelicula.titulo
+	                    + "<br>(" + pelicula.anio + ")"
+	                    + "</center></html>"
+	            );
+
+	            boton.setBackground(new Color(45, 45, 45));
+	            boton.setForeground(Color.WHITE);
+	            boton.setFocusPainted(false);
+	            boton.setCursor(
+	                    new Cursor(Cursor.HAND_CURSOR)
+	            );
+
+	            boton.addActionListener(e -> {
+
+	                VentanaDetallesPelicula ventana =
+	                        new VentanaDetallesPelicula(
+	                                pelicula.id,
+	                                idUsuario,
+	                                peliculasCatalogo
+	                        );
+
+	                ventana.setVisible(true);
+	            });
+
+	            lista.add(boton);
+	        }
+	    }
+
+	    panel.add(lista, BorderLayout.CENTER);
+
+	    return panel;
+	}
     // =========================================
     // BUSCAR ID POR TÍTULO
     // =========================================

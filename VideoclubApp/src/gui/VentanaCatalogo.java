@@ -8,6 +8,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Image;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,6 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
@@ -26,6 +28,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -33,477 +36,499 @@ import main.Conexion;
 
 public class VentanaCatalogo extends JFrame {
 
-    private static final long serialVersionUID = 1L;
+	private static final long serialVersionUID = 1L;
 
-    private JTextField txtBuscar;
-    private JComboBox<String> cbGenero;
-    private JPanel panelPeliculas;
+	private JTextField txtBuscar;
+	private JComboBox<String> cbGenero;
+	private JPanel panelPeliculas;
 
-    private ArrayList<Pelicula> peliculas;
+	private ArrayList<Pelicula> peliculas;
 
-    // Usuario que ha iniciado sesión
-    private int idUsuario;
+	// carrusel
+	private JButton btnCartel;
+	private JLabel lblTituloCarrusel;
+	private ArrayList<Pelicula> peliculasCarrusel = new ArrayList<>();
+	private ArrayList<ImageIcon> carteles = new ArrayList<>();
+	private int posicionCarrusel = 0;
+	private Thread hiloCarrusel;
 
-    // Colores del diseño
-    private final Color FONDO = new Color(20, 20, 20);
-    private final Color TARJETA = new Color(38, 38, 38);
-    private final Color ROJO = new Color(229, 9, 20);
+	// Usuario que ha iniciado sesión
+	private int idUsuario;
 
-    public VentanaCatalogo(int idUsuario) {
+	// Colores del diseño
+	private final Color FONDO = new Color(20, 20, 20);
+	private final Color TARJETA = new Color(38, 38, 38);
+	private final Color ROJO = new Color(229, 9, 20);
 
-        this.idUsuario = idUsuario;
+	public VentanaCatalogo(int idUsuario) {
 
-        setTitle("Videoclub - Catálogo");
-        setSize(1100, 750);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+		this.idUsuario = idUsuario;
 
-        getContentPane().setBackground(FONDO);
+		setTitle("Videoclub - Catálogo");
+		setSize(1100, 750);
+		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+		setLocationRelativeTo(null);
+		setLayout(new BorderLayout());
 
-        peliculas = new ArrayList<>();
+		getContentPane().setBackground(FONDO);
 
-        crearCabecera();
-        crearCatalogo();
+		peliculas = new ArrayList<>();
 
-        cargarPeliculas();
-        cargarGeneros();
-        mostrarPeliculas(peliculas);
+		crearCabecera();
+		crearCatalogo();
 
-    }
+		cargarPeliculas();
+		cargarGeneros();
+		mostrarPeliculas(peliculas);
+		prepararCarrusel();
 
-    // =========================================
-    // CABECERA
-    // =========================================
+	}
 
-    private void crearCabecera() {
+	// =========================================
+	// CABECERA
+	// =========================================
 
-        JPanel cabecera = new JPanel(new BorderLayout());
+	private void crearCabecera() {
 
-        cabecera.setBackground(FONDO);
-        cabecera.setBorder(
-            BorderFactory.createEmptyBorder(20, 25, 20, 25)
-        );
+		JPanel cabecera = new JPanel(new BorderLayout());
 
-        // Logo y título
-        JLabel lblLogo = new JLabel("VIDEOCLUB");
+		cabecera.setBackground(FONDO);
+		cabecera.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
 
-        lblLogo.setForeground(ROJO);
-        lblLogo.setFont(
-            new Font("Arial", Font.BOLD, 30)
-        );
+		// Logo y título
+		JLabel lblLogo = new JLabel("VIDEOCLUB");
 
-        JLabel lblTitulo = new JLabel("  |  Catálogo de películas");
+		lblLogo.setForeground(ROJO);
+		lblLogo.setFont(new Font("Arial", Font.BOLD, 30));
 
-        lblTitulo.setForeground(Color.WHITE);
-        lblTitulo.setFont(
-            new Font("Arial", Font.BOLD, 22)
-        );
+		JLabel lblTitulo = new JLabel("  |  Catálogo de películas");
 
-        JPanel panelTitulo = new JPanel(
-            new FlowLayout(FlowLayout.LEFT)
-        );
+		lblTitulo.setForeground(Color.WHITE);
+		lblTitulo.setFont(new Font("Arial", Font.BOLD, 22));
 
-        panelTitulo.setBackground(FONDO);
-        panelTitulo.add(lblLogo);
-        panelTitulo.add(lblTitulo);
+		JPanel panelTitulo = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
-        // Buscador y filtro
-        JPanel panelFiltros = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT)
-        );
+		panelTitulo.setBackground(FONDO);
+		panelTitulo.add(lblLogo);
+		panelTitulo.add(lblTitulo);
 
-        panelFiltros.setBackground(FONDO);
+		// Buscador y filtro
+		JPanel panelFiltros = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
-        txtBuscar = new JTextField(18);
-        txtBuscar.setFont(
-            new Font("Arial", Font.PLAIN, 14)
-        );
+		panelFiltros.setBackground(FONDO);
 
-        txtBuscar.setToolTipText("Buscar película");
+		txtBuscar = new JTextField(18);
+		txtBuscar.setFont(new Font("Arial", Font.PLAIN, 14));
 
-        cbGenero = new JComboBox<>();
-        cbGenero.setFont(
-            new Font("Arial", Font.PLAIN, 14)
-        );
+		txtBuscar.setToolTipText("Buscar película");
 
-        panelFiltros.add(txtBuscar);
-        panelFiltros.add(cbGenero);
+		cbGenero = new JComboBox<>();
+		cbGenero.setFont(new Font("Arial", Font.PLAIN, 14));
 
-        cabecera.add(panelTitulo, BorderLayout.WEST);
-        cabecera.add(panelFiltros, BorderLayout.EAST);
+		panelFiltros.add(txtBuscar);
+		panelFiltros.add(cbGenero);
 
-        add(cabecera, BorderLayout.NORTH);
-
-        // Escuchar cambios en el buscador
-        txtBuscar.getDocument().addDocumentListener(
-            new DocumentListener() {
+		cabecera.add(panelTitulo, BorderLayout.WEST);
+		cabecera.add(panelFiltros, BorderLayout.EAST);
 
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    filtrarPeliculas();
-                }
-
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    filtrarPeliculas();
-                }
-
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    filtrarPeliculas();
-                }
-            }
-        );
-
-        // Escuchar cambios en el filtro
-        cbGenero.addActionListener(e -> filtrarPeliculas());
-        
-        
-        
-        
-     // BOTÓN MI PERFIL
-        JButton btnPerfil = new JButton("Mi perfil");
+		add(cabecera, BorderLayout.NORTH);
 
-        btnPerfil.setBackground(ROJO);
-        btnPerfil.setForeground(Color.WHITE);
-        btnPerfil.setFocusPainted(false);
+		// Escuchar cambios en el buscador
+		txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
 
-        btnPerfil.addActionListener(e -> {
-            VentanaPerfilCliente perfil =
-                new VentanaPerfilCliente(idUsuario);
+			@Override
+			public void insertUpdate(DocumentEvent e) {
+				filtrarPeliculas();
+			}
 
-            perfil.setVisible(true);
-        });
+			@Override
+			public void removeUpdate(DocumentEvent e) {
+				filtrarPeliculas();
+			}
 
-        panelFiltros.add(btnPerfil);
-    }
+			@Override
+			public void changedUpdate(DocumentEvent e) {
+				filtrarPeliculas();
+			}
+		});
 
-    // =========================================
-    // PANEL DEL CATÁLOGO
-    // =========================================
+		// Escuchar cambios en el filtro
+		cbGenero.addActionListener(e -> filtrarPeliculas());
 
-    private void crearCatalogo() {
+		// BOTÓN MI PERFIL
+		JButton btnPerfil = new JButton("Mi perfil");
 
-        panelPeliculas = new JPanel(
-            new GridLayout(0, 3, 20, 20)
-        );
+		btnPerfil.setBackground(ROJO);
+		btnPerfil.setForeground(Color.WHITE);
+		btnPerfil.setFocusPainted(false);
 
-        panelPeliculas.setBackground(FONDO);
+		btnPerfil.addActionListener(e -> {
+			VentanaPerfilCliente perfil = new VentanaPerfilCliente(idUsuario);
 
-        panelPeliculas.setBorder(
-            BorderFactory.createEmptyBorder(20, 25, 20, 25)
-        );
+			perfil.setVisible(true);
+		});
 
-        JScrollPane scroll = new JScrollPane(panelPeliculas);
+		panelFiltros.add(btnPerfil);
+	}
 
-        scroll.setBorder(null);
-        scroll.getViewport().setBackground(FONDO);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
+	// =========================================
+	// PANEL DEL CATÁLOGO
+	// =========================================
 
-        add(scroll, BorderLayout.CENTER);
-    }
+	private void crearCatalogo() {
 
-    // =========================================
-    // CARGAR PELÍCULAS DE SQLITE
-    // =========================================
+		panelPeliculas = new JPanel(new GridLayout(0, 3, 20, 20));
 
-    private void cargarPeliculas() {
+		panelPeliculas.setBackground(FONDO);
 
-        String sql = "SELECT id_pelicula, titulo, genero, anio, "
-                   + "precio_alquiler, stock_total "
-                   + "FROM peliculas "
-                   + "ORDER BY titulo";
+		panelPeliculas.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
 
-        peliculas.clear();
+		JScrollPane scroll = new JScrollPane(panelPeliculas);
 
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta =
-                 conexion.prepareStatement(sql);
-             ResultSet resultado = consulta.executeQuery()) {
+		scroll.setBorder(null);
+		scroll.getViewport().setBackground(FONDO);
+		scroll.getVerticalScrollBar().setUnitIncrement(16);
 
-            while (resultado.next()) {
+		JPanel panelCentral = new JPanel(new BorderLayout(10, 10));
+		panelCentral.setBackground(FONDO);
 
-                Pelicula pelicula = new Pelicula(
-                    resultado.getInt("id_pelicula"),
-                    resultado.getString("titulo"),
-                    resultado.getString("genero"),
-                    resultado.getInt("anio"),
-                    resultado.getDouble("precio_alquiler"),
-                    resultado.getInt("stock_total")
-                );
+		// carrusel
+		JPanel panelCarrusel = new JPanel(new BorderLayout());
+		panelCarrusel.setBackground(FONDO);
 
-                peliculas.add(pelicula);
-            }
+		lblTituloCarrusel = new JLabel("Películas destacadas", JLabel.CENTER);
+		lblTituloCarrusel.setForeground(Color.WHITE);
 
-        } catch (SQLException e) {
+		btnCartel = new JButton();
+		btnCartel.setPreferredSize(new Dimension(200, 260));
+		btnCartel.setBackground(FONDO);
+		btnCartel.setBorderPainted(false);
+		btnCartel.setFocusPainted(false);
+		btnCartel.setEnabled(false);
 
-            JOptionPane.showMessageDialog(
-                this,
-                "Error al cargar las películas:\n"
-                    + e.getMessage(),
-                "Error de base de datos",
-                JOptionPane.ERROR_MESSAGE
-            );
-        }
-    }
+		btnCartel.addActionListener(e -> {
+			if (!peliculasCarrusel.isEmpty()) {
+				Pelicula pelicula = peliculasCarrusel.get(posicionCarrusel);
 
-    // =========================================
-    // CARGAR GÉNEROS
-    // =========================================
+				VentanaDetallesPelicula ventana = new VentanaDetallesPelicula(pelicula.id, idUsuario, peliculas);
 
-    private void cargarGeneros() {
+				ventana.setVisible(true);
+			}
+		});
 
-        Set<String> generos = new LinkedHashSet<>();
+		panelCarrusel.add(lblTituloCarrusel, BorderLayout.NORTH);
+		panelCarrusel.add(btnCartel, BorderLayout.CENTER);
 
-        for (Pelicula pelicula : peliculas) {
+		panelCentral.add(panelCarrusel, BorderLayout.NORTH);
+		panelCentral.add(scroll, BorderLayout.CENTER);
 
-            if (pelicula.genero != null
-                    && !pelicula.genero.isBlank()) {
+		add(panelCentral, BorderLayout.CENTER);
+	}
 
-                generos.add(pelicula.genero);
-            }
-        }
+	// =========================================
+	// CARGAR PELÍCULAS DE SQLITE
+	// =========================================
 
-        cbGenero.removeAllItems();
+	private void cargarPeliculas() {
 
-        cbGenero.addItem("Todos los géneros");
+		String sql = "SELECT id_pelicula, titulo, genero, anio, " + "precio_alquiler, stock_total, imagen, destacada "
+				+ "FROM peliculas " + "ORDER BY titulo";
 
-        for (String genero : generos) {
-            cbGenero.addItem(genero);
-        }
-    }
+		peliculas.clear();
 
-    // =========================================
-    // FILTRAR PELÍCULAS
-    // =========================================
+		try (Connection conexion = Conexion.conectar();
+				PreparedStatement consulta = conexion.prepareStatement(sql);
+				ResultSet resultado = consulta.executeQuery()) {
 
-    private void filtrarPeliculas() {
+			while (resultado.next()) {
 
-        if (txtBuscar == null || cbGenero == null) {
-            return;
-        }
+				Pelicula pelicula = new Pelicula(resultado.getInt("id_pelicula"), resultado.getString("titulo"),
+						resultado.getString("genero"), resultado.getInt("anio"), resultado.getDouble("precio_alquiler"),
+						resultado.getInt("stock_total"), resultado.getString("imagen"));
 
-        String texto = txtBuscar.getText()
-            .trim()
-            .toLowerCase();
+				pelicula.destacada = resultado.getInt("destacada") == 1;
+				peliculas.add(pelicula);
+			}
 
-        String generoSeleccionado =
-            (String) cbGenero.getSelectedItem();
+		} catch (SQLException e) {
 
-        ArrayList<Pelicula> filtradas = new ArrayList<>();
+			JOptionPane.showMessageDialog(this, "Error al cargar las películas:\n" + e.getMessage(),
+					"Error de base de datos", JOptionPane.ERROR_MESSAGE);
+		}
+	}
 
-        for (Pelicula pelicula : peliculas) {
+	// =========================================
+	// CARGAR GÉNEROS
+	// =========================================
 
-            boolean coincideTitulo =
-                pelicula.titulo != null
-                && pelicula.titulo.toLowerCase().contains(texto);
+	private void cargarGeneros() {
 
-            boolean coincideGenero =
-                generoSeleccionado == null
-                || generoSeleccionado.equals("Todos los géneros")
-                || generoSeleccionado.equals(pelicula.genero);
+		Set<String> generos = new LinkedHashSet<>();
 
-            if (coincideTitulo && coincideGenero) {
-                filtradas.add(pelicula);
-            }
-        }
+		for (Pelicula pelicula : peliculas) {
 
-        mostrarPeliculas(filtradas);
-    }
+			if (pelicula.genero != null && !pelicula.genero.isBlank()) {
 
-    // =========================================
-    // MOSTRAR PELÍCULAS
-    // =========================================
+				generos.add(pelicula.genero);
+			}
+		}
 
-    private void mostrarPeliculas(ArrayList<Pelicula> lista) {
+		cbGenero.removeAllItems();
 
-        panelPeliculas.removeAll();
+		cbGenero.addItem("Todos los géneros");
 
-        if (lista.isEmpty()) {
+		for (String genero : generos) {
+			cbGenero.addItem(genero);
+		}
+	}
 
-            panelPeliculas.setLayout(new BorderLayout());
+	// =========================================
+	// FILTRAR PELÍCULAS
+	// =========================================
 
-            JLabel lblVacio = new JLabel(
-                "No se han encontrado películas",
-                SwingConstants.CENTER
-            );
+	private void filtrarPeliculas() {
 
-            lblVacio.setForeground(Color.WHITE);
-            lblVacio.setFont(
-                new Font("Arial", Font.BOLD, 18)
-            );
+		if (txtBuscar == null || cbGenero == null) {
+			return;
+		}
 
-            panelPeliculas.add(
-                lblVacio,
-                BorderLayout.CENTER
-            );
+		String texto = txtBuscar.getText().trim().toLowerCase();
 
-        } else {
+		String generoSeleccionado = (String) cbGenero.getSelectedItem();
 
-            panelPeliculas.setLayout(
-                new GridLayout(0, 3, 20, 20)
-            );
+		ArrayList<Pelicula> filtradas = new ArrayList<>();
 
-            for (Pelicula pelicula : lista) {
+		for (Pelicula pelicula : peliculas) {
 
-                panelPeliculas.add(
-                    crearTarjeta(pelicula)
-                );
-            }
-        }
+			boolean coincideTitulo = pelicula.titulo != null && pelicula.titulo.toLowerCase().contains(texto);
 
-        panelPeliculas.revalidate();
-        panelPeliculas.repaint();
-    }
+			boolean coincideGenero = generoSeleccionado == null || generoSeleccionado.equals("Todos los géneros")
+					|| generoSeleccionado.equals(pelicula.genero);
 
-    // =========================================
-    // CREAR TARJETA DE PELÍCULA
-    // =========================================
+			if (coincideTitulo && coincideGenero) {
+				filtradas.add(pelicula);
+			}
+		}
 
-    private JPanel crearTarjeta(Pelicula pelicula) {
+		mostrarPeliculas(filtradas);
+	}
 
-        JPanel tarjeta = new JPanel(
-            new BorderLayout(10, 12)
-        );
+	// =========================================
+	// MOSTRAR PELÍCULAS
+	// =========================================
 
-        tarjeta.setBackground(TARJETA);
+	private void mostrarPeliculas(ArrayList<Pelicula> lista) {
 
-        tarjeta.setBorder(
-            BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    new Color(65, 65, 65)
-                ),
-                BorderFactory.createEmptyBorder(
-                    18, 18, 18, 18
-                )
-            )
-        );
+		panelPeliculas.removeAll();
 
-        tarjeta.setPreferredSize(
-            new Dimension(280, 230)
-        );
+		if (lista.isEmpty()) {
 
-        // Título
-        JLabel lblTitulo = new JLabel(
-            pelicula.titulo == null
-                ? "Sin título"
-                : pelicula.titulo
-        );
+			panelPeliculas.setLayout(new BorderLayout());
 
-        lblTitulo.setForeground(Color.WHITE);
-        lblTitulo.setFont(
-            new Font("Arial", Font.BOLD, 19)
-        );
+			JLabel lblVacio = new JLabel("No se han encontrado películas", SwingConstants.CENTER);
 
-        // Información
-        JLabel lblGenero = new JLabel(
-            "Género: " + pelicula.genero
-        );
+			lblVacio.setForeground(Color.WHITE);
+			lblVacio.setFont(new Font("Arial", Font.BOLD, 18));
 
-        JLabel lblAnio = new JLabel(
-            "Año: " + pelicula.anio
-        );
-
-        JLabel lblPrecio = new JLabel(
-            String.format(
-                "Precio: %.2f €",
-                pelicula.precio
-            )
-        );
-
-        JLabel lblStock = new JLabel(
-            "Stock total: " + pelicula.stock
-        );
-
-        JLabel[] etiquetas = {
-            lblGenero,
-            lblAnio,
-            lblPrecio,
-            lblStock
-        };
-
-        JPanel datos = new JPanel(
-            new GridLayout(4, 1, 5, 5)
-        );
-
-        datos.setBackground(TARJETA);
-
-        for (JLabel etiqueta : etiquetas) {
-
-            etiqueta.setForeground(Color.LIGHT_GRAY);
-            etiqueta.setFont(
-                new Font("Arial", Font.PLAIN, 14)
-            );
-
-            datos.add(etiqueta);
-        }
-
-        // Botón detalles
-        JButton btnDetalles = new JButton("Ver detalles");
-
-        btnDetalles.setBackground(ROJO);
-        btnDetalles.setForeground(Color.WHITE);
-        btnDetalles.setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
-
-        btnDetalles.setFocusPainted(false);
-        btnDetalles.setBorderPainted(false);
-        btnDetalles.setCursor(
-            new Cursor(Cursor.HAND_CURSOR)
-        );
-
-        btnDetalles.addActionListener(e -> {
-            VentanaDetallesPelicula ventana =
-                new VentanaDetallesPelicula(pelicula.id, idUsuario);
-
-            ventana.setVisible(true);
-        });
-
-        tarjeta.add(lblTitulo, BorderLayout.NORTH);
-        tarjeta.add(datos, BorderLayout.CENTER);
-        tarjeta.add(btnDetalles, BorderLayout.SOUTH);
-
-        return tarjeta;
-    }
-
-    // =========================================
-    // OBTENER ID DEL USUARIO
-    // =========================================
-
-    public int getIdUsuario() {
-        return idUsuario;
-    }
-
-    // =========================================
-    // CLASE INTERNA PELÍCULA
-    // =========================================
-
-    private static class Pelicula {
-
-        int id;
-        String titulo;
-        String genero;
-        int anio;
-        double precio;
-        int stock;
-
-        public Pelicula(
-            int id,
-            String titulo,
-            String genero,
-            int anio,
-            double precio,
-            int stock
-        ) {
-
-            this.id = id;
-            this.titulo = titulo;
-            this.genero = genero;
-            this.anio = anio;
-            this.precio = precio;
-            this.stock = stock;
-        }
-    }
+			panelPeliculas.add(lblVacio, BorderLayout.CENTER);
+
+		} else {
+
+			panelPeliculas.setLayout(new GridLayout(0, 3, 20, 20));
+
+			for (Pelicula pelicula : lista) {
+
+				panelPeliculas.add(crearTarjeta(pelicula));
+			}
+		}
+
+		panelPeliculas.revalidate();
+		panelPeliculas.repaint();
+	}
+
+	// =========================================
+	// CREAR TARJETA DE PELÍCULA
+	// =========================================
+
+	private JPanel crearTarjeta(Pelicula pelicula) {
+
+		JPanel tarjeta = new JPanel(new BorderLayout(10, 12));
+
+		tarjeta.setBackground(TARJETA);
+
+		tarjeta.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(65, 65, 65)),
+				BorderFactory.createEmptyBorder(18, 18, 18, 18)));
+
+		tarjeta.setPreferredSize(new Dimension(280, 230));
+
+		// Título
+		JLabel lblTitulo = new JLabel(pelicula.titulo == null ? "Sin título" : pelicula.titulo);
+
+		lblTitulo.setForeground(Color.WHITE);
+		lblTitulo.setFont(new Font("Arial", Font.BOLD, 19));
+
+		// Información
+		JLabel lblGenero = new JLabel("Género: " + pelicula.genero);
+
+		JLabel lblAnio = new JLabel("Año: " + pelicula.anio);
+
+		JLabel lblPrecio = new JLabel(String.format("Precio: %.2f €", pelicula.precio));
+
+		JLabel lblStock = new JLabel("Stock total: " + pelicula.stock);
+
+		JLabel[] etiquetas = { lblGenero, lblAnio, lblPrecio, lblStock };
+
+		JPanel datos = new JPanel(new GridLayout(4, 1, 5, 5));
+
+		datos.setBackground(TARJETA);
+
+		for (JLabel etiqueta : etiquetas) {
+
+			etiqueta.setForeground(Color.LIGHT_GRAY);
+			etiqueta.setFont(new Font("Arial", Font.PLAIN, 14));
+
+			datos.add(etiqueta);
+		}
+
+		// Botón detalles
+		JButton btnDetalles = new JButton("Ver detalles");
+
+		btnDetalles.setBackground(ROJO);
+		btnDetalles.setForeground(Color.WHITE);
+		btnDetalles.setFont(new Font("Arial", Font.BOLD, 14));
+
+		btnDetalles.setFocusPainted(false);
+		btnDetalles.setBorderPainted(false);
+		btnDetalles.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+		btnDetalles.addActionListener(e -> {
+			VentanaDetallesPelicula ventana = new VentanaDetallesPelicula(pelicula.id, idUsuario,peliculas);
+
+			ventana.setVisible(true);
+		});
+
+		tarjeta.add(lblTitulo, BorderLayout.NORTH);
+		tarjeta.add(datos, BorderLayout.CENTER);
+		tarjeta.add(btnDetalles, BorderLayout.SOUTH);
+
+		return tarjeta;
+	}
+
+	// =========================================
+	// OBTENER ID DEL USUARIO
+	// =========================================
+
+	public int getIdUsuario() {
+		return idUsuario;
+	}
+
+	// carrusel
+	private void prepararCarrusel() {
+		peliculasCarrusel.clear();
+		carteles.clear();
+
+		for (Pelicula pelicula : peliculas) {
+			if (pelicula.destacada && pelicula.imagen != null && !pelicula.imagen.isBlank()) {
+				ImageIcon icono = new ImageIcon(pelicula.imagen);
+
+				if (icono.getIconWidth() > 0) {
+					Image imagen = icono.getImage();
+
+					double escala = Math.min(180.0 / icono.getIconWidth(), 240.0 / icono.getIconHeight());
+
+					int ancho = Math.max(1, (int) (icono.getIconWidth() * escala));
+
+					int alto = Math.max(1, (int) (icono.getIconHeight() * escala));
+
+					Image redimensionada = imagen.getScaledInstance(ancho, alto, Image.SCALE_SMOOTH);
+
+					peliculasCarrusel.add(pelicula);
+					carteles.add(new ImageIcon(redimensionada));
+				}
+			}
+		}
+
+		if (peliculasCarrusel.isEmpty()) {
+			btnCartel.setText("No hay carteles disponibles");
+			return;
+		}
+
+		posicionCarrusel = 0;
+		btnCartel.setEnabled(true);
+		mostrarCartel();
+
+		if (peliculasCarrusel.size() > 1) {
+			iniciarCarrusel();
+		}
+	}
+
+	private void mostrarCartel() {
+		Pelicula pelicula = peliculasCarrusel.get(posicionCarrusel);
+
+		btnCartel.setIcon(carteles.get(posicionCarrusel));
+		btnCartel.setToolTipText("Ver detalles de " + pelicula.titulo);
+		lblTituloCarrusel.setText(pelicula.titulo);
+	}
+
+	private void iniciarCarrusel() {
+		hiloCarrusel = new Thread(() -> {
+			try {
+				while (!Thread.currentThread().isInterrupted()) {
+					Thread.sleep(3000);
+
+					SwingUtilities.invokeLater(() -> {
+						if (isDisplayable()) {
+							posicionCarrusel++;
+
+							if (posicionCarrusel >= peliculasCarrusel.size()) {
+								posicionCarrusel = 0;
+							}
+
+							mostrarCartel();
+						}
+					});
+				}
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+		});
+
+		hiloCarrusel.start();
+	}
+
+	@Override
+	public void dispose() {
+		if (hiloCarrusel != null) {
+			hiloCarrusel.interrupt();
+		}
+
+		super.dispose();
+	}
+
+	// =========================================
+	// CLASE INTERNA PELÍCULA
+	// =========================================
+
+	static class Pelicula {
+
+		int id;
+		String titulo;
+		String genero;
+		int anio;
+		double precio;
+		int stock;
+		String imagen;
+		boolean destacada;
+
+		public Pelicula(int id, String titulo, String genero, int anio, double precio, int stock, String imagen) {
+
+			this.id = id;
+			this.titulo = titulo;
+			this.genero = genero;
+			this.anio = anio;
+			this.precio = precio;
+			this.stock = stock;
+			this.imagen = imagen;
+		}
+	}
 }
