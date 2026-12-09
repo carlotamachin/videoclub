@@ -2,6 +2,7 @@
 package gui;
 
 import java.awt.BorderLayout;
+
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Image;
@@ -19,6 +20,11 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import main.Conexion;
 
 public class VentanaDevoluciones extends JFrame {
 
@@ -122,7 +128,7 @@ public class VentanaDevoluciones extends JFrame {
             ListSelectionModel.SINGLE_SELECTION
         );
 
-        // Datos ficticios para el primer prototipo
+     // Cargar alquileres pendientes de la base de datos
         cargarAlquileres();
 
         JScrollPane scrollTabla = new JScrollPane(tablaDevoluciones);
@@ -143,20 +149,41 @@ public class VentanaDevoluciones extends JFrame {
         mainPanel.add(panelBotones, BorderLayout.SOUTH);
     }
 
-    // Muestra los alquileres de ejemplo
+
+    // Cargar los alquileres pendientes de devolución
     private void cargarAlquileres() {
 
-        modeloDevoluciones.setRowCount(0);
+        String sql = "SELECT a.id_alquiler, u.nombre, u.apellidos, "
+                + "p.titulo, a.fecha_alquiler, a.fecha_limite "
+                + "FROM alquileres a "
+                + "JOIN usuarios u ON a.id_usuario = u.id_usuario "
+                + "JOIN peliculas p ON a.id_pelicula = p.id_pelicula "
+                + "WHERE a.fecha_devolucion IS NULL "
+                + "ORDER BY a.id_alquiler DESC";
 
-        modeloDevoluciones.addRow(new Object[] {
-            1, "María", "Titanic",
-            "2026-10-26", "2026-10-29"
-        });
+        try (Connection conexion = Conexion.conectar();
+             PreparedStatement consulta = conexion.prepareStatement(sql);
+             ResultSet resultado = consulta.executeQuery()) {
 
-        modeloDevoluciones.addRow(new Object[] {
-            2, "Carlos", "Coco",
-            "2026-10-27", "2026-10-30"
-        });
+            modeloDevoluciones.setRowCount(0);
+
+            while (resultado.next()) {
+
+                modeloDevoluciones.addRow(new Object[] {
+                    resultado.getInt("id_alquiler"),
+                    resultado.getString("nombre") + " "
+                            + resultado.getString("apellidos"),
+                    resultado.getString("titulo"),
+                    resultado.getString("fecha_alquiler"),
+                    resultado.getString("fecha_limite")
+                });
+            }
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Error al cargar los alquileres pendientes.");
+            e.printStackTrace();
+        }
     }
 
     // Busca alquileres por nombre del cliente
