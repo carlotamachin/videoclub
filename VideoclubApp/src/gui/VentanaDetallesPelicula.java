@@ -199,7 +199,7 @@ public class VentanaDetallesPelicula extends JFrame {
     // VALORACIONES
     // =========================================
 
-    private JPanel crearPanelValoracion() {
+    private JPanel crearPanelValoracion() { //Creo las 5 estrellas: al pasar el ratón se iluminan y al hacer clic se guarda la nota
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
         panel.setBackground(FONDO);
         JLabel lblTexto = new JLabel("Tu valoración: ");
@@ -242,7 +242,7 @@ public class VentanaDetallesPelicula extends JFrame {
         return valoraciones.getOrDefault(idPelicula, 0);
     }
 
-    private void pintarEstrellas(int cantidad) {
+    private void pintarEstrellas(int cantidad) { // Pinta en amarillo las estrellas hasta la nota y el resto en gris
         for (int i = 0; i < estrellas.length; i++) {
             if (i < cantidad) {
                 estrellas[i].setForeground(new Color(255, 195, 40));

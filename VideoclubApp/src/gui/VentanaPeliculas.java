@@ -60,13 +60,13 @@ public class VentanaPeliculas extends JFrame {
 	public VentanaPeliculas(boolean esAdmin, int idUsuario) {
 		this.esAdmin = esAdmin;
 		this.idUsuario = idUsuario;
+		//Aqui compruebo si esAdmin es true se ven los botones de gestión, si no solo "Ver detalles"
 		if (esAdmin) {
 			setTitle("Videoclub - Gestión de películas");
 		} else {
 			setTitle("Videoclub - Catálogo de películas");
 		}
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
 		mainPanel = new JPanel(new BorderLayout(10, 10));
 		mainPanel.setBackground(Color.BLACK);
 		cargarComponentes();
@@ -133,6 +133,7 @@ public class VentanaPeliculas extends JFrame {
 				Component componente = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row,
 						column);
 				if (!isSelected) {
+					//Los colores para la Disponibilidad: verde si hay copias, rojo si se han acabado
 					if ("Disponible".equals(value)) {
 						componente.setForeground(new Color(0, 140, 0));
 					} else {
@@ -218,6 +219,7 @@ public class VentanaPeliculas extends JFrame {
 	}
 
 	private void actualizarTabla() {
+		// Aqui cargo las películas de la BD en un hilo aparte para no bloquear la ventana (recomendación de la IA)
 		lblEstado.setText("Cargando películas...");
 		Thread hiloCarga = new Thread(() -> {
 			try {
@@ -300,7 +302,7 @@ public class VentanaPeliculas extends JFrame {
 			int anio = Integer.parseInt(txtAnio.getText().trim());
 			double precio = Double.parseDouble(txtPrecio.getText().trim().replace(',', '.'));
 			int stock = Integer.parseInt(txtStock.getText().trim());
-			if (anio < 1888 || anio > 2100 || precio < 0 || !Double.isFinite(precio) || stock < 0) {
+			if (anio < 1888 || anio > 2100 || precio < 0 || !Double.isFinite(precio) || stock < 0) {  // el .isfinite es para no poner nada de infinito
 				JOptionPane.showMessageDialog(this, "Revisa el año, el precio y el stock.");
 				return;
 			}
@@ -369,7 +371,7 @@ public class VentanaPeliculas extends JFrame {
 				return;
 			}
 			int anio = Integer.parseInt(txtAnio.getText().trim());
-			double precio = Double.parseDouble(txtPrecio.getText().trim().replace(',', '.'));
+			double precio = Double.parseDouble(txtPrecio.getText().trim().replace(',', '.')); //el replace cambia las comas por puntos para que no haya errores
 			int stock = Integer.parseInt(txtStock.getText().trim());
 			if (anio < 1888 || anio > 2100 || precio < 0 || !Double.isFinite(precio) || stock < 0) {
 				JOptionPane.showMessageDialog(this, "Revisa el año, el precio y el stock.");
@@ -440,7 +442,7 @@ public class VentanaPeliculas extends JFrame {
 		VentanaDetallesPelicula ventana = new VentanaDetallesPelicula(idBD, idUsuario);
 		ventana.addWindowListener(new WindowAdapter() {
 			@Override
-			public void windowClosed(WindowEvent e) {
+			public void windowClosed(WindowEvent e) { //al cerrar la ventana se actualiza
 				actualizarTabla();
 			}
 		});
