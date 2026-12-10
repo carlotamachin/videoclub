@@ -707,9 +707,6 @@ public class VentanaAlquileres extends JFrame {
             }
         }
     }
-    public static void main(String[] args) {
-        new VentanaAlquileres(5);
-    }
 
 
    }
