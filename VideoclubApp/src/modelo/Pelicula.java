@@ -1,4 +1,3 @@
-
 package modelo;
 
 public class Pelicula {
@@ -7,20 +6,26 @@ public class Pelicula {
     private String titulo;
     private String genero;
     private int anio;
-    private int duracion;
+    private String descripcion;
     private double precio;
-    private boolean disponible;
+    private int stock;
+    private int alquiladas;
+    private boolean destacada;
 
-    public Pelicula(int id, String titulo, String genero,
-                    int anio, int duracion, double precio,
-                    boolean disponible) {
+    // He hecho dos constructores, uno para leer la BD y otro para dar el alta que pone el id -1
+    public Pelicula(int id, String titulo, String genero, int anio, String descripcion, double precio, int stock, int alquiladas) {
         this.id = id;
         this.titulo = titulo;
         this.genero = genero;
         this.anio = anio;
-        this.duracion = duracion;
+        this.descripcion = descripcion;
         this.precio = precio;
-        this.disponible = disponible;
+        this.stock = stock;
+        this.alquiladas = alquiladas;
+    }
+
+    public Pelicula(String titulo, String genero, int anio, String descripcion, double precio, int stock) {
+        this(-1, titulo, genero, anio, descripcion, precio, stock, 0);
     }
 
     public int getId() {
@@ -39,16 +44,28 @@ public class Pelicula {
         return anio;
     }
 
-    public int getDuracion() {
-        return duracion;
+    public String getDescripcion() {
+        return descripcion;
     }
 
     public double getPrecio() {
         return precio;
     }
 
+    public int getStock() {
+        return stock;
+    }
+
+    public int getAlquiladas() {
+        return alquiladas;
+    }
+
     public boolean isDisponible() {
-        return disponible;
+        return stock > alquiladas;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public void setTitulo(String titulo) {
@@ -63,15 +80,27 @@ public class Pelicula {
         this.anio = anio;
     }
 
-    public void setDuracion(int duracion) {
-        this.duracion = duracion;
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public void setPrecio(double precio) {
         this.precio = precio;
     }
 
-    public void setDisponible(boolean disponible) {
-        this.disponible = disponible;
+    public void setStock(int stock) {
+        this.stock = stock;
+    }
+
+    public void setAlquiladas(int alquiladas) {
+        this.alquiladas = alquiladas;
+    }
+
+    public boolean isDestacada() {
+        return destacada;
+    }
+
+    public void setDestacada(boolean destacada) {
+        this.destacada = destacada;
     }
 }

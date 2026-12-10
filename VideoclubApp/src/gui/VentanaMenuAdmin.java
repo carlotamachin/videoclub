@@ -133,6 +133,17 @@ public class VentanaMenuAdmin extends JFrame {
 		panelDerecha.add(btnDevoluciones);
 		panelDerecha.add(btnEstadisticas);
 
+		JButton btnCerrarSesion = new JButton("Cerrar sesión");
+		btnCerrarSesion.setBackground(new Color(220, 35, 40));
+		btnCerrarSesion.setForeground(Color.WHITE);
+
+		btnCerrarSesion.addActionListener(e -> {
+			new VentanaLogin();
+			dispose();
+		});
+
+		panelDerecha.add(btnCerrarSesion);
+
 		panelSuperior.add(panelDerecha, BorderLayout.EAST);
 
 		mainPanel.add(panelSuperior, BorderLayout.NORTH);
