@@ -169,6 +169,18 @@ public class VentanaCatalogo extends JFrame {
 		});
 
 		panelFiltros.add(btnPerfil);
+
+		JButton btnCerrarSesion = new JButton("Cerrar sesión");
+		btnCerrarSesion.setBackground(ROJO);
+		btnCerrarSesion.setForeground(Color.WHITE);
+		btnCerrarSesion.setFocusPainted(false);
+
+		btnCerrarSesion.addActionListener(e -> {
+			new VentanaLogin();
+			dispose();
+		});
+
+		panelFiltros.add(btnCerrarSesion);
 	}
 
 	// =========================================

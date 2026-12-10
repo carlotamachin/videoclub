@@ -49,7 +49,7 @@ public class GestorAlquileres {
         alquileres.add(alquiler);
         siguienteId++;
 
-        pelicula.setDisponible(false);
+        pelicula.setAlquiladas(pelicula.getAlquiladas() + 1);
 
         return true;
     }
@@ -61,7 +61,7 @@ public class GestorAlquileres {
             if (alquiler.getId() == idAlquiler && alquiler.isActivo()) {
 
                 alquiler.setFechaDevolucion(LocalDate.now());
-                alquiler.getPelicula().setDisponible(true);
+                alquiler.getPelicula().setAlquiladas(alquiler.getPelicula().getAlquiladas() - 1);
 
                 return true;
             }

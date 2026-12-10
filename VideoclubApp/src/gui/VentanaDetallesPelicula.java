@@ -50,9 +50,7 @@ public class VentanaDetallesPelicula extends JFrame {
 
     private JLabel[] estrellas = new JLabel[5];
     private JLabel lblValoracion;
-
-    private static HashMap<Integer, Integer> valoraciones =
-            new HashMap<>();
+    private static HashMap<Integer, Integer> valoraciones = new HashMap<>();
 
     private final Color FONDO = new Color(20, 20, 20);
     private final Color ROJO = new Color(229, 9, 20);
@@ -202,38 +200,26 @@ public class VentanaDetallesPelicula extends JFrame {
     // =========================================
 
     private JPanel crearPanelValoracion() {
-
-        JPanel panel = new JPanel(
-                new FlowLayout(FlowLayout.LEFT, 3, 0)
-        );
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
         panel.setBackground(FONDO);
-
         JLabel lblTexto = new JLabel("Tu valoración: ");
         lblTexto.setForeground(Color.WHITE);
         panel.add(lblTexto);
-
         for (int i = 0; i < estrellas.length; i++) {
-
             int valor = i + 1;
-
             JLabel estrella = new JLabel("\u2605");
             estrella.setFont(new Font("Dialog", Font.PLAIN, 22));
-            estrella.setCursor(
-                    new Cursor(Cursor.HAND_CURSOR)
+            estrella.setCursor(new Cursor(Cursor.HAND_CURSOR)
             );
-
             estrella.addMouseListener(new MouseAdapter() {
-
                 @Override
                 public void mouseEntered(MouseEvent e) {
                     pintarEstrellas(valor);
                 }
-
                 @Override
                 public void mouseExited(MouseEvent e) {
                     pintarEstrellas(getValoracion());
                 }
-
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     valoraciones.put(idPelicula, valor);
@@ -241,18 +227,14 @@ public class VentanaDetallesPelicula extends JFrame {
                     actualizarTextoValoracion();
                 }
             });
-
             estrellas[i] = estrella;
             panel.add(estrella);
         }
-
         lblValoracion = new JLabel();
         lblValoracion.setForeground(Color.WHITE);
         panel.add(lblValoracion);
-
         pintarEstrellas(getValoracion());
         actualizarTextoValoracion();
-
         return panel;
     }
 
@@ -261,13 +243,9 @@ public class VentanaDetallesPelicula extends JFrame {
     }
 
     private void pintarEstrellas(int cantidad) {
-
         for (int i = 0; i < estrellas.length; i++) {
-
             if (i < cantidad) {
-                estrellas[i].setForeground(
-                        new Color(255, 195, 40)
-                );
+                estrellas[i].setForeground(new Color(255, 195, 40));
             } else {
                 estrellas[i].setForeground(Color.GRAY);
             }
@@ -275,9 +253,7 @@ public class VentanaDetallesPelicula extends JFrame {
     }
 
     private void actualizarTextoValoracion() {
-
         int valor = getValoracion();
-
         if (valor == 0) {
             lblValoracion.setText("  Sin valorar");
         } else {
@@ -731,34 +707,5 @@ public class VentanaDetallesPelicula extends JFrame {
 
 	    return panel;
 	}
-    // =========================================
-    // BUSCAR ID POR TÍTULO
-    // =========================================
-
-    public static int buscarIdPorTitulo(String titulo) {
-
-        String sql =
-                "SELECT id_pelicula FROM peliculas "
-                + "WHERE LOWER(titulo) = LOWER(?)";
-
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta =
-                     conexion.prepareStatement(sql)) {
-
-            consulta.setString(1, titulo);
-
-            try (ResultSet resultado = consulta.executeQuery()) {
-
-                if (resultado.next()) {
-                    return resultado.getInt("id_pelicula");
-                }
-            }
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-
-        return -1;
-    }
 }
 
