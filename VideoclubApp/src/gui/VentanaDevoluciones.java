@@ -1,6 +1,7 @@
 package gui;
 
 import java.awt.BorderLayout;
+
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -26,6 +27,7 @@ import javax.swing.table.DefaultTableModel;
 
 import main.GestorUsuarios;
 import main.Conexion;
+import java.time.LocalDate;
 
 public class VentanaDevoluciones extends JFrame {
 
@@ -266,7 +268,41 @@ public class VentanaDevoluciones extends JFrame {
                 JOptionPane.YES_NO_OPTION);
 
         if (respuesta == JOptionPane.YES_OPTION) {
-            JOptionPane.showMessageDialog(this, "La devolución real se implementará más adelante.");
+
+            // Obtener el ID del alquiler seleccionado
+            int idAlquiler = (int) modeloDevoluciones.getValueAt(filaModelo, 0);
+
+            // Obtener la fecha actual
+            LocalDate hoy = LocalDate.now();
+
+            // Registrar la devolución en la base de datos
+            String sql = "UPDATE alquileres SET fecha_devolucion = ? "
+                    + "WHERE id_alquiler = ? AND fecha_devolucion IS NULL";
+
+            try (Connection conexion = Conexion.conectar();
+                 PreparedStatement consulta = conexion.prepareStatement(sql)) {
+
+                consulta.setString(1, hoy.toString());
+                consulta.setInt(2, idAlquiler);
+
+                if (consulta.executeUpdate() == 1) {
+
+                    JOptionPane.showMessageDialog(this,
+                            "Devolución registrada correctamente.");
+
+                    // Actualizar la tabla de alquileres pendientes
+                    buscarCliente();
+
+                } else {
+                    JOptionPane.showMessageDialog(this,
+                            "El alquiler ya no está pendiente de devolución.");
+                }
+
+            } catch (SQLException e) {
+                JOptionPane.showMessageDialog(this,
+                        "Error al registrar la devolución.");
+                e.printStackTrace();
+            }
         }
     }
 
@@ -280,4 +316,6 @@ public class VentanaDevoluciones extends JFrame {
 
         return new ImageIcon(newimg);
     }
+
+    
 }
