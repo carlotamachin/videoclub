@@ -24,9 +24,13 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import main.Conexion;
 import main.GestorUsuarios;
+import java.awt.Component;
+import javax.swing.table.DefaultTableCellRenderer;
 
 public class VentanaAlquileres extends JFrame {
 
@@ -41,6 +45,10 @@ public class VentanaAlquileres extends JFrame {
     private JTextField txtPrecio;
     private JTextField txtDisponibilidad;
     private DefaultTableModel modelo;
+
+    private JTextField txtBusqueda;
+    private JComboBox<String> cmbEstado;
+    private ArrayList<Object[]> historial = new ArrayList<>();
 
     private ArrayList<Integer> clientes = new ArrayList<>();
     private ArrayList<Integer> peliculas = new ArrayList<>();
@@ -232,7 +240,12 @@ public class VentanaAlquileres extends JFrame {
         panelFormulario.add(txtDisponibilidad);
 
         panelContenedor.add(panelFormulario);
-        panelCentral.add(panelContenedor, BorderLayout.NORTH);
+
+        // Panel para el formulario y el boton registrar
+        JPanel panelRegistro = new JPanel(new BorderLayout());
+        panelRegistro.setBackground(Color.BLACK);
+        panelRegistro.add(panelContenedor, BorderLayout.CENTER);
+        panelCentral.add(panelRegistro, BorderLayout.NORTH);
 
         // Mostrar el precio y disponibilidad de la película seleccionada
         cmbPelicula.addActionListener(e -> {
@@ -240,10 +253,51 @@ public class VentanaAlquileres extends JFrame {
             actualizarDisponibilidad();
         });
 
-        // Tabla de alquileres activos
+        // Panel del historial de alquileres
+        JPanel panelHistorial = new JPanel(new BorderLayout(10, 10));
+        panelHistorial.setBackground(Color.BLACK);
+
+        JPanel panelBusqueda = new JPanel(new BorderLayout());
+        panelBusqueda.setBackground(Color.BLACK);
+
+        JLabel lblHistorial = new JLabel(
+            "HISTORIAL DE ALQUILERES",
+            SwingConstants.CENTER
+        );
+        lblHistorial.setForeground(Color.WHITE);
+
+        panelBusqueda.add(lblHistorial, BorderLayout.NORTH);
+
+        // Buscador y filtro de estado
+        JPanel panelFiltros = new JPanel(
+            new FlowLayout(FlowLayout.CENTER, 10, 10)
+        );
+        panelFiltros.setBackground(Color.BLACK);
+
+        JLabel lblBuscar = new JLabel("Buscar cliente o película:");
+        lblBuscar.setForeground(Color.WHITE);
+
+        txtBusqueda = new JTextField(20);
+
+        JLabel lblEstado = new JLabel("Estado:");
+        lblEstado.setForeground(Color.WHITE);
+
+        String[] estados = {"Todos", "Activos", "Devueltos"};
+        cmbEstado = new JComboBox<>(estados);
+
+        panelFiltros.add(lblBuscar);
+        panelFiltros.add(txtBusqueda);
+        panelFiltros.add(lblEstado);
+        panelFiltros.add(cmbEstado);
+
+        panelBusqueda.add(panelFiltros, BorderLayout.CENTER);
+        panelHistorial.add(panelBusqueda, BorderLayout.NORTH);
+
+        // Tabla del historial de alquileres
         String[] columnas = {
             "ID", "Cliente", "Película",
-            "Fecha alquiler", "Fecha límite", "Precio (€)"
+            "Fecha alquiler", "Fecha límite",
+            "Fecha devolución", "Precio (€)", "Estado"
         };
 
         modelo = new DefaultTableModel(columnas, 0) {
@@ -254,15 +308,92 @@ public class VentanaAlquileres extends JFrame {
             public boolean isCellEditable(int fila, int columna) {
                 return false;
             }
+
+            @Override
+            public Class<?> getColumnClass(int columna) {
+                if (columna == 0) {
+                    return Integer.class;
+                } else if (columna == 6) {
+                    return Double.class;
+                } else {
+                    return String.class;
+                }
+            }
         };
 
         JTable tablaAlquileres = new JTable(modelo);
         tablaAlquileres.setRowHeight(28);
+
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+
+            @Override
+            public Component getTableCellRendererComponent(JTable table,
+                    Object value, boolean isSelected, boolean hasFocus,
+                    int row, int column) {
+
+                super.getTableCellRendererComponent(table, value,
+                        isSelected, hasFocus, row, column);
+
+                setHorizontalAlignment(SwingConstants.CENTER);
+
+                String estado = table.getValueAt(row, 
+                        table.convertColumnIndexToView(7)).toString();
+
+                if (!isSelected) {
+                	if (estado.equals("Activo")) {
+                	    setBackground(Color.LIGHT_GRAY);
+                	} else {
+                	    setBackground(Color.WHITE);
+                	}
+
+                    setForeground(Color.BLACK);
+                }
+
+                if (value instanceof Double) {
+                    setText(String.format("%.2f", value));
+                }
+
+                return this;
+            }
+        };
+
+        tablaAlquileres.setDefaultRenderer(Object.class, renderer);
+        tablaAlquileres.setDefaultRenderer(String.class, renderer);
+        tablaAlquileres.setDefaultRenderer(Integer.class, renderer);
+        tablaAlquileres.setDefaultRenderer(Double.class, renderer);
+
+        tablaAlquileres.setAutoCreateRowSorter(true);
+        tablaAlquileres.getColumnModel().getColumn(0).setPreferredWidth(30);
+        tablaAlquileres.getColumnModel().getColumn(1).setPreferredWidth(180);
+        tablaAlquileres.getColumnModel().getColumn(2).setPreferredWidth(150);
         cargarAlquileres();
 
 
         JScrollPane scrollTabla = new JScrollPane(tablaAlquileres);
-        panelCentral.add(scrollTabla, BorderLayout.CENTER);
+        panelHistorial.add(scrollTabla, BorderLayout.CENTER);
+        panelCentral.add(panelHistorial, BorderLayout.CENTER);
+
+        // Buscar mientras se escribe
+        txtBusqueda.getDocument().addDocumentListener(new DocumentListener() {
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                filtrarAlquileres();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                filtrarAlquileres();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                filtrarAlquileres();
+            }
+        });
+
+        // Filtrar al cambiar el estado seleccionado
+        cmbEstado.addActionListener(e -> filtrarAlquileres());
 
         mainPanel.add(panelCentral, BorderLayout.CENTER);
 
@@ -278,7 +409,7 @@ public class VentanaAlquileres extends JFrame {
         btnRegistrar.addActionListener(e -> registrarAlquiler());
 
         panelBotones.add(btnRegistrar);
-        mainPanel.add(panelBotones, BorderLayout.SOUTH);
+        panelRegistro.add(panelBotones, BorderLayout.SOUTH);
     }
 
     private JLabel crearEtiqueta(String texto) {
@@ -490,41 +621,94 @@ public class VentanaAlquileres extends JFrame {
         txtFechaLimite.setText(hoy.plusDays(3).toString());
     }
 
-    // Cargar los alquileres pendientes de devolución
+    // Cargar todos los alquileres del historial
     private void cargarAlquileres() {
 
         String sql = "SELECT a.id_alquiler, u.nombre, u.apellidos, p.titulo, "
-                + "a.fecha_alquiler, a.fecha_limite, a.precio "
+                + "a.fecha_alquiler, a.fecha_limite, a.fecha_devolucion, a.precio "
                 + "FROM alquileres a "
                 + "JOIN usuarios u ON a.id_usuario = u.id_usuario "
                 + "JOIN peliculas p ON a.id_pelicula = p.id_pelicula "
-                + "WHERE a.fecha_devolucion IS NULL "
                 + "ORDER BY a.id_alquiler DESC";
 
         try (Connection conexion = Conexion.conectar();
              PreparedStatement consulta = conexion.prepareStatement(sql);
              ResultSet resultado = consulta.executeQuery()) {
 
-            modelo.setRowCount(0);
+            historial.clear();
 
             while (resultado.next()) {
 
-                modelo.addRow(new Object[] {
+                String fechaDevolucion = resultado.getString("fecha_devolucion");
+                String estado;
+
+                if (fechaDevolucion == null) {
+                    fechaDevolucion = "-";
+                    estado = "Activo";
+                } else {
+                    estado = "Devuelto";
+                }
+
+                Object[] fila = {
                     resultado.getInt("id_alquiler"),
                     resultado.getString("nombre") + " "
                             + resultado.getString("apellidos"),
                     resultado.getString("titulo"),
                     resultado.getString("fecha_alquiler"),
                     resultado.getString("fecha_limite"),
-                    resultado.getDouble("precio")
-                });
+                    fechaDevolucion,
+                    resultado.getDouble("precio"),
+                    estado
+                };
+
+                historial.add(fila);
             }
+
+            filtrarAlquileres();
 
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this,
                     "Error al cargar los alquileres.");
             e.printStackTrace();
         }
+    }
+
+    // Filtrar alquileres por cliente, película y estado
+    private void filtrarAlquileres() {
+
+        String texto = txtBusqueda.getText().trim().toLowerCase();
+        String estadoSeleccionado = (String) cmbEstado.getSelectedItem();
+
+        modelo.setRowCount(0);
+
+        for (Object[] fila : historial) {
+
+            String cliente = fila[1].toString().toLowerCase();
+            String pelicula = fila[2].toString().toLowerCase();
+            String estado = fila[7].toString();
+
+            boolean coincideBusqueda = false;
+            boolean coincideEstado = false;
+
+            if (cliente.contains(texto) || pelicula.contains(texto)) {
+                coincideBusqueda = true;
+            }
+
+            if (estadoSeleccionado.equals("Todos")) {
+                coincideEstado = true;
+            } else if (estadoSeleccionado.equals("Activos") && estado.equals("Activo")) {
+                coincideEstado = true;
+            } else if (estadoSeleccionado.equals("Devueltos") && estado.equals("Devuelto")) {
+                coincideEstado = true;
+            }
+
+            if (coincideBusqueda && coincideEstado) {
+                modelo.addRow(fila);
+            }
+        }
+    }
+    public static void main(String[] args) {
+        new VentanaAlquileres(5);
     }
 
 
