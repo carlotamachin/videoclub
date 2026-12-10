@@ -99,6 +99,16 @@ public class VentanaClientes extends JFrame {
 
 		btnDevoluciones.addActionListener(e -> {
 			new VentanaDevoluciones(idUsuario);
+			dispose();
+		});
+		
+		JButton btnAlquileres = new JButton("Alquileres");
+		btnAlquileres.setBackground(new Color(220, 35, 40));
+		btnAlquileres.setForeground(Color.WHITE);
+
+		btnAlquileres.addActionListener(e -> {
+		    new VentanaAlquileres(idUsuario);
+		    dispose();
 		});
 
 		JButton btnInicio = new JButton("Menú");
@@ -108,12 +118,23 @@ public class VentanaClientes extends JFrame {
 			new VentanaMenuAdmin(idUsuario);
 			dispose();
 		});
+		
+		JButton btnEstadisticas = new JButton("Estadísticas");
+		btnEstadisticas.setBackground(new Color(255, 195, 40));
+		btnEstadisticas.setForeground(Color.BLACK);
+
+		btnEstadisticas.addActionListener(e -> {
+		    new VentanaEstadisticas(idUsuario);
+		    dispose();
+		});
 
 		panelDerecha.add(btnInicio);
 
 		panelDerecha.add(btnClientes);
 		panelDerecha.add(btnPeliculas);
+		panelDerecha.add(btnAlquileres);
 		panelDerecha.add(btnDevoluciones);
+		panelDerecha.add(btnEstadisticas);
 		panelSuperior.add(panelDerecha, BorderLayout.EAST);
 
 		JPanel panelNorte = new JPanel(new BorderLayout());

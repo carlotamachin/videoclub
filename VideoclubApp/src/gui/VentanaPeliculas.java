@@ -453,7 +453,16 @@ public class VentanaPeliculas extends JFrame {
 		btnPeliculas.setBackground(new Color(255, 195, 40));
 		btnPeliculas.setForeground(Color.BLACK);
 		btnPeliculas.setEnabled(false);
+		
+		JButton btnAlquileres = new JButton("Alquileres");
+		btnAlquileres.setBackground(new Color(220, 35, 40));
+		btnAlquileres.setForeground(Color.WHITE);
 
+		btnAlquileres.addActionListener(e -> {
+		    new VentanaAlquileres(idUsuario);
+		    dispose();
+		});
+		
 		JButton btnDevoluciones = new JButton("Devoluciones");
 		btnDevoluciones.setBackground(new Color(220, 35, 40));
 		btnDevoluciones.setForeground(Color.WHITE);
@@ -462,11 +471,22 @@ public class VentanaPeliculas extends JFrame {
 			new VentanaDevoluciones(idUsuario);
 			dispose();
 		});
+		
+		JButton btnEstadisticas = new JButton("Estadísticas");
+		btnEstadisticas.setBackground(new Color(255, 195, 40));
+		btnEstadisticas.setForeground(Color.BLACK);
+
+		btnEstadisticas.addActionListener(e -> {
+		    new VentanaEstadisticas(idUsuario);
+		    dispose();
+		});
 
 		panelDerecha.add(btnInicio);
 		panelDerecha.add(btnClientes);
 		panelDerecha.add(btnPeliculas);
+		panelDerecha.add(btnAlquileres);
 		panelDerecha.add(btnDevoluciones);
+		panelDerecha.add(btnEstadisticas);
 
 		panelCabecera.add(panelDerecha, BorderLayout.EAST);
 
