@@ -50,7 +50,7 @@ public class GestorPeliculas {
 			}
 			pstmt.close();
 			if (anadida) {
-				PreparedStatement pstmtId = con.prepareStatement("SELECT last_insert_rowid() AS id");
+				PreparedStatement pstmtId = con.prepareStatement("SELECT last_insert_rowid() AS id");  //Recupero el id que genera SQLite para la pelicula nueva
 				ResultSet rs = pstmtId.executeQuery();
 				if (rs.next()) {
 					pelicula.setId(rs.getInt("id"));
@@ -134,7 +134,7 @@ public class GestorPeliculas {
 		return eliminada;
 	}
 
-	public int contarDisponiblesRec(List<Pelicula> peliculas, int indice) {
+	public int contarDisponiblesRec(List<Pelicula> peliculas, int indice) { //Aqui es donde hago el metodo recursivo. Caso base al final de la lista, si no suma 1 si está disponible y sigue con la siguiente
 		if (indice >= peliculas.size()) {
 			return 0;
 		} else {
