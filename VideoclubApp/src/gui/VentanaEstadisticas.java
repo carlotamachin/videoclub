@@ -28,12 +28,14 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
 import main.Conexion;
+import main.GestorUsuarios;
 
 public class VentanaEstadisticas extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
     private JPanel mainPanel;
+    private int idUsuario;
 
     private JLabel lblAlquileres;
     private JLabel lblDevoluciones;
@@ -49,7 +51,9 @@ public class VentanaEstadisticas extends JFrame {
     private JLabel lblInfoPeliculas;
     private JLabel lblInfoAgotadas;
 
-    public VentanaEstadisticas() {
+    public VentanaEstadisticas(int idUsuario) {
+
+        this.idUsuario = idUsuario;
 
         setTitle("Videoclub - Estadísticas");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -71,6 +75,13 @@ public class VentanaEstadisticas extends JFrame {
         JPanel panelSuperior = new JPanel(new BorderLayout(10, 10));
         panelSuperior.setBackground(Color.BLACK);
 
+        JPanel panelCabecera = new JPanel(new BorderLayout());
+        panelCabecera.setBackground(Color.BLACK);
+
+        // Parte de la izquierda
+        JPanel panelIzquierda = new JPanel();
+        panelIzquierda.setBackground(Color.BLACK);
+
         JLabel lblLogo = new JLabel();
 
         ImageIcon logo = new ImageIcon(
@@ -79,13 +90,91 @@ public class VentanaEstadisticas extends JFrame {
         if (logo.getIconWidth() > 0) {
 
             Image imagen = logo.getImage().getScaledInstance(
-                    60, -1, Image.SCALE_SMOOTH);
+                    60, 60, Image.SCALE_SMOOTH);
 
             lblLogo.setIcon(new ImageIcon(imagen));
         }
 
-        lblLogo.setHorizontalAlignment(SwingConstants.CENTER);
-        panelSuperior.add(lblLogo, BorderLayout.NORTH);
+        GestorUsuarios gestor = new GestorUsuarios();
+        String nombre = gestor.obtenerNombreUsuario(idUsuario);
+
+        JLabel lblSaludo = new JLabel("Hola, " + nombre);
+        lblSaludo.setForeground(Color.WHITE);
+
+        panelIzquierda.add(lblLogo);
+        panelIzquierda.add(lblSaludo);
+
+        panelCabecera.add(panelIzquierda, BorderLayout.WEST);
+
+        // Parte de la derecha
+        JPanel panelDerecha = new JPanel();
+        panelDerecha.setBackground(Color.BLACK);
+
+        // Boton de menu
+        JButton btnInicio = new JButton("Menú");
+        btnInicio.setBackground(new Color(255, 195, 40));
+        btnInicio.setForeground(Color.BLACK);
+
+        btnInicio.addActionListener(e -> {
+            new VentanaMenuAdmin(idUsuario);
+            dispose();
+        });
+
+        // Boton de gestion de clientes
+        JButton btnClientes = new JButton("Clientes");
+        btnClientes.setBackground(new Color(255, 195, 40));
+        btnClientes.setForeground(Color.BLACK);
+
+        btnClientes.addActionListener(e -> {
+            new VentanaClientes(idUsuario);
+            dispose();
+        });
+
+        // Boton de gestion de peliculas
+        JButton btnPeliculas = new JButton("Películas");
+        btnPeliculas.setBackground(new Color(255, 195, 40));
+        btnPeliculas.setForeground(Color.BLACK);
+
+        btnPeliculas.addActionListener(e -> {
+            new VentanaPeliculas(true, idUsuario);
+            dispose();
+        });
+
+        // Boton de gestion de alquileres
+        JButton btnAlquileres = new JButton("Alquileres");
+        btnAlquileres.setBackground(new Color(220, 35, 40));
+        btnAlquileres.setForeground(Color.WHITE);
+
+        btnAlquileres.addActionListener(e -> {
+            new VentanaAlquileres(idUsuario);
+            dispose();
+        });
+
+        // Boton de gestion de devoluciones
+        JButton btnDevoluciones = new JButton("Devoluciones");
+        btnDevoluciones.setBackground(new Color(220, 35, 40));
+        btnDevoluciones.setForeground(Color.WHITE);
+
+        btnDevoluciones.addActionListener(e -> {
+            new VentanaDevoluciones(idUsuario);
+            dispose();
+        });
+
+        // Boton de estadisticas
+        JButton btnEstadisticas = new JButton("Estadísticas");
+        btnEstadisticas.setBackground(new Color(255, 195, 40));
+        btnEstadisticas.setForeground(Color.BLACK);
+        btnEstadisticas.setEnabled(false);
+
+        panelDerecha.add(btnInicio);
+        panelDerecha.add(btnClientes);
+        panelDerecha.add(btnPeliculas);
+        panelDerecha.add(btnAlquileres);
+        panelDerecha.add(btnDevoluciones);
+        panelDerecha.add(btnEstadisticas);
+
+        panelCabecera.add(panelDerecha, BorderLayout.EAST);
+        panelSuperior.add(panelCabecera, BorderLayout.NORTH);
 
         JLabel lblTitulo = new JLabel(
                 "ESTADÍSTICAS DEL VIDEOCLUB",
@@ -464,8 +553,4 @@ public class VentanaEstadisticas extends JFrame {
         }
     }
 
-    public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(() -> new VentanaEstadisticas());
-    }
 }

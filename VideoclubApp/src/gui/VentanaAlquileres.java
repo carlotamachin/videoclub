@@ -1,4 +1,3 @@
-
 package gui;
 
 import java.awt.BorderLayout;
@@ -12,7 +11,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashMap;
 
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -28,12 +26,14 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
 import main.Conexion;
+import main.GestorUsuarios;
 
 public class VentanaAlquileres extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
     private JPanel mainPanel;
+    private int idUsuario;
     private JComboBox<String> cmbCliente;
     private JComboBox<String> cmbPelicula;
     private JTextField txtFecha;
@@ -46,7 +46,9 @@ public class VentanaAlquileres extends JFrame {
     private ArrayList<Integer> peliculas = new ArrayList<>();
     private ArrayList<Double> precios = new ArrayList<>();
 
-    public VentanaAlquileres() {
+    public VentanaAlquileres(int idUsuario) {
+
+        this.idUsuario = idUsuario;
 
         setTitle("Videoclub - Gestión de alquileres");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -64,9 +66,13 @@ public class VentanaAlquileres extends JFrame {
 
     private void cargarComponentes() {
 
-        // Panel superior: logo y título
+        // Panel superior
         JPanel panelSuperior = new JPanel(new BorderLayout());
         panelSuperior.setBackground(Color.BLACK);
+
+        // Parte de la izquierda
+        JPanel panelIzquierda = new JPanel();
+        panelIzquierda.setBackground(Color.BLACK);
 
         JLabel lblLogo = new JLabel();
         ImageIcon logo = new ImageIcon(
@@ -76,13 +82,88 @@ public class VentanaAlquileres extends JFrame {
         if (logo.getIconWidth() > 0) {
             lblLogo.setIcon(new ImageIcon(
                 logo.getImage().getScaledInstance(
-                    150, -1, Image.SCALE_SMOOTH
+                    60, 60, Image.SCALE_SMOOTH
                 )
             ));
         }
 
-        lblLogo.setHorizontalAlignment(SwingConstants.CENTER);
-        panelSuperior.add(lblLogo, BorderLayout.NORTH);
+        GestorUsuarios gestor = new GestorUsuarios();
+        String nombre = gestor.obtenerNombreUsuario(idUsuario);
+        JLabel lblSaludo = new JLabel("Hola, " + nombre);
+        lblSaludo.setForeground(Color.WHITE);
+
+        panelIzquierda.add(lblLogo);
+        panelIzquierda.add(lblSaludo);
+        panelSuperior.add(panelIzquierda, BorderLayout.WEST);
+
+        // Parte de la derecha
+        JPanel panelDerecha = new JPanel();
+        panelDerecha.setBackground(Color.BLACK);
+
+        // Boton de menu
+        JButton btnInicio = new JButton("Menú");
+        btnInicio.setBackground(new Color(255, 195, 40));
+        btnInicio.setForeground(Color.BLACK);
+
+        btnInicio.addActionListener(e -> {
+            new VentanaMenuAdmin(idUsuario);
+            dispose();
+        });
+
+        // Boton de gestion de clientes
+        JButton btnClientes = new JButton("Clientes");
+        btnClientes.setBackground(new Color(255, 195, 40));
+        btnClientes.setForeground(Color.BLACK);
+
+        btnClientes.addActionListener(e -> {
+            new VentanaClientes(idUsuario);
+            dispose();
+        });
+
+        // Boton de gestion de peliculas
+        JButton btnPeliculas = new JButton("Películas");
+        btnPeliculas.setBackground(new Color(255, 195, 40));
+        btnPeliculas.setForeground(Color.BLACK);
+
+        btnPeliculas.addActionListener(e -> {
+            new VentanaPeliculas(true, idUsuario);
+            dispose();
+        });
+
+        // Boton de gestion de alquileres
+        JButton btnAlquileres = new JButton("Alquileres");
+        btnAlquileres.setBackground(new Color(220, 35, 40));
+        btnAlquileres.setForeground(Color.WHITE);
+        btnAlquileres.setEnabled(false);
+
+        // Boton de gestion de devoluciones
+        JButton btnDevoluciones = new JButton("Devoluciones");
+        btnDevoluciones.setBackground(new Color(220, 35, 40));
+        btnDevoluciones.setForeground(Color.WHITE);
+
+        btnDevoluciones.addActionListener(e -> {
+            new VentanaDevoluciones(idUsuario);
+            dispose();
+        });
+
+        // Boton de estadisticas
+        JButton btnEstadisticas = new JButton("Estadísticas");
+        btnEstadisticas.setBackground(new Color(255, 195, 40));
+        btnEstadisticas.setForeground(Color.BLACK);
+
+        btnEstadisticas.addActionListener(e -> {
+            new VentanaEstadisticas(idUsuario);
+            dispose();
+        });
+
+        panelDerecha.add(btnInicio);
+        panelDerecha.add(btnClientes);
+        panelDerecha.add(btnPeliculas);
+        panelDerecha.add(btnAlquileres);
+        panelDerecha.add(btnDevoluciones);
+        panelDerecha.add(btnEstadisticas);
+
+        panelSuperior.add(panelDerecha, BorderLayout.EAST);
 
         JLabel lblTitulo = new JLabel(
             "GESTIÓN DE ALQUILERES",
@@ -146,7 +227,7 @@ public class VentanaAlquileres extends JFrame {
 
         panelFormulario.add(crearEtiqueta("Precio (€):"));
         panelFormulario.add(txtPrecio);
-        
+
         panelFormulario.add(crearEtiqueta("Disponibilidad:"));
         panelFormulario.add(txtDisponibilidad);
 
@@ -260,7 +341,7 @@ public class VentanaAlquileres extends JFrame {
                 cmbPelicula.addItem(titulo);
                 peliculas.add(id);
                 precios.add(precio);
-                
+
             }
 
         } catch (SQLException e) {
@@ -284,7 +365,8 @@ public class VentanaAlquileres extends JFrame {
             );
         }
     }
- // Mostrar las copias disponibles de la película seleccionada
+
+    // Mostrar las copias disponibles de la película seleccionada
     private void actualizarDisponibilidad() {
 
         int indice = cmbPelicula.getSelectedIndex() - 1;
@@ -407,8 +489,8 @@ public class VentanaAlquileres extends JFrame {
         txtFecha.setText(hoy.toString());
         txtFechaLimite.setText(hoy.plusDays(3).toString());
     }
-    
- // Cargar los alquileres pendientes de devolución
+
+    // Cargar los alquileres pendientes de devolución
     private void cargarAlquileres() {
 
         String sql = "SELECT a.id_alquiler, u.nombre, u.apellidos, p.titulo, "
@@ -445,9 +527,5 @@ public class VentanaAlquileres extends JFrame {
         }
     }
 
-    public static void main(String[] args) {
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            new VentanaAlquileres();
-        });
-    }
-}
+
+   }
