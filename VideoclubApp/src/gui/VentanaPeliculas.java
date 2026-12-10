@@ -69,9 +69,7 @@ public class VentanaPeliculas extends JFrame {
 
 		mainPanel = new JPanel(new BorderLayout(10, 10));
 		mainPanel.setBackground(Color.BLACK);
-
 		cargarComponentes();
-
 		add(mainPanel);
 		setSize(1100, 600);
 		setLocationRelativeTo(null);
@@ -111,7 +109,6 @@ public class VentanaPeliculas extends JFrame {
 		if (esAdmin) {
 			panelNorte.add(crearCabecera(), BorderLayout.NORTH);
 		}
-
 		panelNorte.add(panelSuperior, BorderLayout.CENTER);
 		mainPanel.add(panelNorte, BorderLayout.NORTH);
 		// La tabla de pelis
@@ -212,6 +209,11 @@ public class VentanaPeliculas extends JFrame {
 		panelBotones.add(btnAnadir);
 		panelBotones.add(btnModificar);
 		panelBotones.add(btnEliminar);
+
+		JButton btnPromociones = new JButton("Promociones");
+		btnPromociones.setBackground(new Color(255, 195, 40));
+		btnPromociones.addActionListener(e -> new VentanaPromociones());
+		panelBotones.add(btnPromociones);
 		mainPanel.add(panelBotones, BorderLayout.SOUTH);
 	}
 
