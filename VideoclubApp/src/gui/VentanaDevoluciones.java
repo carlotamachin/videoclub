@@ -2,14 +2,13 @@ package gui;
 
 import java.awt.BorderLayout;
 
+
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Image;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+
 import java.sql.SQLException;
 
 import javax.swing.ImageIcon;
@@ -26,8 +25,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
 import main.GestorUsuarios;
-import main.Conexion;
 import java.time.LocalDate;
+import modelo.GestorAlquileres;
 
 public class VentanaDevoluciones extends JFrame {
 
@@ -38,6 +37,7 @@ public class VentanaDevoluciones extends JFrame {
     private DefaultTableModel modeloDevoluciones;
     private JTextField txtBuscarCliente;
     private int idUsuario;
+    private GestorAlquileres gestorAlquileres = new GestorAlquileres();
 
     public VentanaDevoluciones(int idUsuario) {
         this.idUsuario = idUsuario;
@@ -221,40 +221,16 @@ public class VentanaDevoluciones extends JFrame {
 
     // Cargar los alquileres pendientes de devolución
     private void cargarAlquileres() {
-
-        String sql = "SELECT a.id_alquiler, u.nombre, u.apellidos, "
-                + "p.titulo, a.fecha_alquiler, a.fecha_limite "
-                + "FROM alquileres a "
-                + "JOIN usuarios u ON a.id_usuario = u.id_usuario "
-                + "JOIN peliculas p ON a.id_pelicula = p.id_pelicula "
-                + "WHERE a.fecha_devolucion IS NULL "
-                + "ORDER BY a.id_alquiler DESC";
-
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta = conexion.prepareStatement(sql);
-             ResultSet resultado = consulta.executeQuery()) {
-
+        try {
             modeloDevoluciones.setRowCount(0);
-
-            while (resultado.next()) {
-
-                modeloDevoluciones.addRow(new Object[] {
-                    resultado.getInt("id_alquiler"),
-                    resultado.getString("nombre") + " "
-                            + resultado.getString("apellidos"),
-                    resultado.getString("titulo"),
-                    resultado.getString("fecha_alquiler"),
-                    resultado.getString("fecha_limite")
-                });
+            for (Object[] fila : gestorAlquileres.obtenerAlquileresPendientes()) {
+                modeloDevoluciones.addRow(fila);
             }
-
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Error al cargar los alquileres pendientes.");
+            JOptionPane.showMessageDialog(this, "Error al cargar los alquileres pendientes.");
             e.printStackTrace();
         }
     }
-
     // Busca alquileres por nombre del cliente
     private void buscarCliente() {
 
@@ -280,58 +256,29 @@ public class VentanaDevoluciones extends JFrame {
     }
 
     private void registrarDevolucion() {
-
         int fila = tablaDevoluciones.getSelectedRow();
-
         if (fila == -1) {
             JOptionPane.showMessageDialog(this, "Selecciona un alquiler de la tabla.");
             return;
         }
 
         int filaModelo = tablaDevoluciones.convertRowIndexToModel(fila);
-
         String cliente = modeloDevoluciones.getValueAt(filaModelo, 1).toString();
-
         String pelicula = modeloDevoluciones.getValueAt(filaModelo, 2).toString();
 
-        int respuesta = JOptionPane.showConfirmDialog(this,
-                "¿Registrar la devolución de " + pelicula + " del cliente " + cliente + "?", "Confirmar devolución",
-                JOptionPane.YES_NO_OPTION);
+        int respuesta = JOptionPane.showConfirmDialog(this, "¿Registrar la devolución de " + pelicula + " del cliente " + cliente + "?", "Confirmar devolución", JOptionPane.YES_NO_OPTION);
 
         if (respuesta == JOptionPane.YES_OPTION) {
-
-            // Obtener el ID del alquiler seleccionado
             int idAlquiler = (int) modeloDevoluciones.getValueAt(filaModelo, 0);
-
-            // Obtener la fecha actual
-            LocalDate hoy = LocalDate.now();
-
-            // Registrar la devolución en la base de datos
-            String sql = "UPDATE alquileres SET fecha_devolucion = ? "
-                    + "WHERE id_alquiler = ? AND fecha_devolucion IS NULL";
-
-            try (Connection conexion = Conexion.conectar();
-                 PreparedStatement consulta = conexion.prepareStatement(sql)) {
-
-                consulta.setString(1, hoy.toString());
-                consulta.setInt(2, idAlquiler);
-
-                if (consulta.executeUpdate() == 1) {
-
-                    JOptionPane.showMessageDialog(this,
-                            "Devolución registrada correctamente.");
-
-                    // Actualizar la tabla de alquileres pendientes
+            try {
+                if (gestorAlquileres.registrarDevolucion(idAlquiler)) {
+                    JOptionPane.showMessageDialog(this, "Devolución registrada correctamente.");
                     buscarCliente();
-
                 } else {
-                    JOptionPane.showMessageDialog(this,
-                            "El alquiler ya no está pendiente de devolución.");
+                    JOptionPane.showMessageDialog(this, "El alquiler ya no está pendiente de devolución.");
                 }
-
             } catch (SQLException e) {
-                JOptionPane.showMessageDialog(this,
-                        "Error al registrar la devolución.");
+                JOptionPane.showMessageDialog(this, "Error al registrar la devolución.");
                 e.printStackTrace();
             }
         }
