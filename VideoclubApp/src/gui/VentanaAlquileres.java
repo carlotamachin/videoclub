@@ -1,14 +1,13 @@
 package gui;
 
 import java.awt.BorderLayout;
+
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.time.LocalDate;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+
 import java.sql.SQLException;
 import java.util.ArrayList;
 
@@ -27,10 +26,17 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-import main.Conexion;
+
 import main.GestorUsuarios;
 import java.awt.Component;
 import javax.swing.table.DefaultTableCellRenderer;
+import modelo.Usuario;
+import modelo.Pelicula;
+import modelo.GestorPeliculas;
+import modelo.GestorAlquileres;
+
+import com.toedter.calendar.JDateChooser;
+import java.time.ZoneId;
 
 public class VentanaAlquileres extends JFrame {
 
@@ -40,8 +46,8 @@ public class VentanaAlquileres extends JFrame {
     private int idUsuario;
     private JComboBox<String> cmbCliente;
     private JComboBox<String> cmbPelicula;
-    private JTextField txtFecha;
-    private JTextField txtFechaLimite;
+    private JDateChooser txtFecha;
+    private JDateChooser txtFechaLimite;
     private JTextField txtPrecio;
     private JTextField txtDisponibilidad;
     private DefaultTableModel modelo;
@@ -53,6 +59,7 @@ public class VentanaAlquileres extends JFrame {
     private ArrayList<Integer> clientes = new ArrayList<>();
     private ArrayList<Integer> peliculas = new ArrayList<>();
     private ArrayList<Double> precios = new ArrayList<>();
+    private GestorAlquileres gestorAlquileres = new GestorAlquileres();
 
     public VentanaAlquileres(int idUsuario) {
 
@@ -219,14 +226,13 @@ public class VentanaAlquileres extends JFrame {
         cargarClientes();
         cargarPeliculas();
 
-        txtFecha = new JTextField(LocalDate.now().toString(), 20);
-        txtFecha.setEditable(false);
-
-        txtFechaLimite = new JTextField(
-            LocalDate.now().plusDays(3).toString(), 20
-        );
-        txtFechaLimite.setEditable(false);
-
+        txtFecha = new JDateChooser();
+        txtFecha.setDateFormatString("yyyy-MM-dd");
+        txtFecha.setDate(new java.util.Date());
+        txtFechaLimite = new JDateChooser();
+        txtFechaLimite.setDateFormatString("yyyy-MM-dd");
+        txtFechaLimite.setDate(java.sql.Date.valueOf(LocalDate.now().plusDays(3)));
+        
         txtPrecio = new JTextField(20);
         txtPrecio.setEditable(false);
         txtDisponibilidad = new JTextField(20);
@@ -433,67 +439,25 @@ public class VentanaAlquileres extends JFrame {
     }
 
     // Cargar los clientes registrados en la base de datos
+
     private void cargarClientes() {
-
-        String sql = "SELECT id_usuario, nombre, apellidos "
-                   + "FROM usuarios "
-                   + "WHERE tipo_usuario = 'cliente'";
-
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta = conexion.prepareStatement(sql);
-             ResultSet resultado = consulta.executeQuery()) {
-
-            while (resultado.next()) {
-
-                int id = resultado.getInt("id_usuario");
-
-                String nombre = resultado.getString("nombre")
-                        + " " + resultado.getString("apellidos");
-
-                cmbCliente.addItem(nombre);
-                clientes.add(id);
-            }
-
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(
-                this, "Error al cargar los clientes."
-            );
-            e.printStackTrace();
+        GestorUsuarios gestor = new GestorUsuarios();
+        for (Usuario cliente : gestor.obtenerClientes()) {
+            cmbCliente.addItem(cliente.getNombre() + " " + cliente.getApellidos());
+            clientes.add(cliente.getIdUsuario());
         }
     }
 
     // Cargar las películas y sus precios de la base de datos
+ 
     private void cargarPeliculas() {
-
-        String sql = "SELECT id_pelicula, titulo, precio_alquiler "
-                   + "FROM peliculas";
-
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta = conexion.prepareStatement(sql);
-             ResultSet resultado = consulta.executeQuery()) {
-
-            while (resultado.next()) {
-
-                int id = resultado.getInt("id_pelicula");
-
-                String titulo = resultado.getString("titulo");
-
-                double precio = resultado.getDouble("precio_alquiler");
-
-                cmbPelicula.addItem(titulo);
-                peliculas.add(id);
-                precios.add(precio);
-
-            }
-
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(
-                this, "Error al cargar las películas."
-            );
-            e.printStackTrace();
+        GestorPeliculas gestor = new GestorPeliculas();
+        for (Pelicula pelicula : gestor.obtenerPeliculas()) {
+            cmbPelicula.addItem(pelicula.getTitulo());
+            peliculas.add(pelicula.getId());
+            precios.add(pelicula.getPrecio());
         }
     }
-
     // Mostrar el precio real de la película seleccionada
     private void actualizarPrecio() {
 
@@ -509,73 +473,43 @@ public class VentanaAlquileres extends JFrame {
     }
 
     // Mostrar las copias disponibles de la película seleccionada
+
     private void actualizarDisponibilidad() {
-
         int indice = cmbPelicula.getSelectedIndex() - 1;
-
         txtDisponibilidad.setText("");
-
         if (indice < 0 || indice >= peliculas.size()) {
             return;
         }
 
         int idPelicula = peliculas.get(indice);
 
-        String sql = "SELECT p.stock_total - "
-                + "(SELECT COUNT(*) FROM alquileres a "
-                + "WHERE a.id_pelicula = p.id_pelicula "
-                + "AND a.fecha_devolucion IS NULL) AS disponibles "
-                + "FROM peliculas p WHERE p.id_pelicula = ?";
-
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta = conexion.prepareStatement(sql)) {
-
-            consulta.setInt(1, idPelicula);
-
-            try (ResultSet resultado = consulta.executeQuery()) {
-
-                if (resultado.next()) {
-
-                    int disponibles = resultado.getInt("disponibles");
-
-                    if (disponibles <= 0) {
-                        txtDisponibilidad.setText("Sin copias disponibles");
-                    } else if (disponibles == 1) {
-                        txtDisponibilidad.setText("1 copia disponible");
-                    } else {
-                        txtDisponibilidad.setText(
-                                disponibles + " copias disponibles");
-                    }
-                }
+        try {
+            int disponibles = gestorAlquileres.obtenerDisponibilidad(idPelicula);
+            if (disponibles <= 0) {
+                txtDisponibilidad.setText("Sin copias disponibles");
+            } else if (disponibles == 1) {
+                txtDisponibilidad.setText("1 copia disponible");
+            } else {
+                txtDisponibilidad.setText(disponibles + " copias disponibles");
             }
-
         } catch (SQLException e) {
             txtDisponibilidad.setText("Error al consultar");
             e.printStackTrace();
         }
     }
 
+
     private void registrarAlquiler() {
 
         if (cmbCliente.getSelectedIndex() <= 0) {
-            JOptionPane.showMessageDialog(this,
-                    "Selecciona un cliente.");
+            JOptionPane.showMessageDialog(this, "Selecciona un cliente.");
             return;
         }
-
         if (cmbPelicula.getSelectedIndex() <= 0) {
-            JOptionPane.showMessageDialog(this,
-                    "Selecciona una película.");
+            JOptionPane.showMessageDialog(this, "Selecciona una película.");
             return;
         }
-
-        int respuesta = JOptionPane.showConfirmDialog(
-                this,
-                "¿Quieres registrar este alquiler?",
-                "Confirmar alquiler",
-                JOptionPane.YES_NO_OPTION
-        );
-
+        int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres registrar este alquiler?", "Confirmar alquiler", JOptionPane.YES_NO_OPTION);
         if (respuesta != JOptionPane.YES_OPTION) {
             return;
         }
@@ -585,42 +519,30 @@ public class VentanaAlquileres extends JFrame {
         int idPelicula = peliculas.get(cmbPelicula.getSelectedIndex() - 1);
 
         // Registrar el alquiler si quedan copias disponibles
-        String sql = "INSERT INTO alquileres "
-                + "(id_usuario, id_pelicula, fecha_alquiler, fecha_limite, precio) "
-                + "SELECT ?, p.id_pelicula, ?, ?, p.precio_alquiler "
-                + "FROM peliculas p WHERE p.id_pelicula = ? "
-                + "AND p.stock_total > (SELECT COUNT(*) FROM alquileres a "
-                + "WHERE a.id_pelicula = p.id_pelicula "
-                + "AND a.fecha_devolucion IS NULL) "
-                + "AND EXISTS (SELECT 1 FROM usuarios u "
-                + "WHERE u.id_usuario = ? AND u.tipo_usuario = 'cliente')";
-
         LocalDate hoy = LocalDate.now();
+        if (txtFecha.getDate() == null || txtFechaLimite.getDate() == null) {
+            JOptionPane.showMessageDialog(this, "Selecciona las dos fechas.");
+            return;
+        }
 
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta = conexion.prepareStatement(sql)) {
-
-            consulta.setInt(1, idUsuario);
-            consulta.setString(2, hoy.toString());
-            consulta.setString(3, hoy.plusDays(3).toString());
-            consulta.setInt(4, idPelicula);
-            consulta.setInt(5, idUsuario);
-
-            if (consulta.executeUpdate() == 0) {
-                JOptionPane.showMessageDialog(this,
-                        "No hay copias disponibles o el cliente o película ya no existe.");
+        LocalDate fechaAlquiler = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(txtFecha.getDate().getTime()), ZoneId.systemDefault());
+        LocalDate fechaLimite = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(txtFechaLimite.getDate().getTime()), ZoneId.systemDefault());
+        if (!fechaLimite.isAfter(fechaAlquiler)) {
+            JOptionPane.showMessageDialog(this, "La fecha límite debe ser posterior a la fecha de alquiler.");
+            return;
+        }
+        try {
+        	if (!gestorAlquileres.registrarAlquiler(idUsuario, idPelicula, fechaAlquiler, fechaLimite)) {
+                JOptionPane.showMessageDialog(this, "No hay copias disponibles o el cliente o película ya no existe.");
                 return;
             }
-
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Error al registrar el alquiler.");
+            JOptionPane.showMessageDialog(this, "Error al registrar el alquiler.");
             e.printStackTrace();
             return;
         }
 
-        JOptionPane.showMessageDialog(this,
-                "Alquiler registrado correctamente.");
+        JOptionPane.showMessageDialog(this, "Alquiler registrado correctamente.");
 
         // Actualizar la tabla
         cargarAlquileres();
@@ -628,58 +550,18 @@ public class VentanaAlquileres extends JFrame {
         // Restablecer los campos
         cmbCliente.setSelectedIndex(0);
         cmbPelicula.setSelectedIndex(0);
-        txtFecha.setText(hoy.toString());
-        txtFechaLimite.setText(hoy.plusDays(3).toString());
+        txtFecha.setDate(java.sql.Date.valueOf(hoy));
+        txtFechaLimite.setDate(java.sql.Date.valueOf(hoy.plusDays(3)));
     }
 
     // Cargar todos los alquileres del historial
+
     private void cargarAlquileres() {
-
-        String sql = "SELECT a.id_alquiler, u.nombre, u.apellidos, p.titulo, "
-                + "a.fecha_alquiler, a.fecha_limite, a.fecha_devolucion, a.precio "
-                + "FROM alquileres a "
-                + "JOIN usuarios u ON a.id_usuario = u.id_usuario "
-                + "JOIN peliculas p ON a.id_pelicula = p.id_pelicula "
-                + "ORDER BY a.id_alquiler DESC";
-
-        try (Connection conexion = Conexion.conectar();
-             PreparedStatement consulta = conexion.prepareStatement(sql);
-             ResultSet resultado = consulta.executeQuery()) {
-
-            historial.clear();
-
-            while (resultado.next()) {
-
-                String fechaDevolucion = resultado.getString("fecha_devolucion");
-                String estado;
-
-                if (fechaDevolucion == null) {
-                    fechaDevolucion = "-";
-                    estado = "Activo";
-                } else {
-                    estado = "Devuelto";
-                }
-
-                Object[] fila = {
-                    resultado.getInt("id_alquiler"),
-                    resultado.getString("nombre") + " "
-                            + resultado.getString("apellidos"),
-                    resultado.getString("titulo"),
-                    resultado.getString("fecha_alquiler"),
-                    resultado.getString("fecha_limite"),
-                    fechaDevolucion,
-                    resultado.getDouble("precio"),
-                    estado
-                };
-
-                historial.add(fila);
-            }
-
+        try {
+            historial = gestorAlquileres.obtenerHistorial();
             filtrarAlquileres();
-
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Error al cargar los alquileres.");
+            JOptionPane.showMessageDialog(this, "Error al cargar los alquileres.");
             e.printStackTrace();
         }
     }

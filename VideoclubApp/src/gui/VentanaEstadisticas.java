@@ -1,15 +1,14 @@
 package gui;
 
 import java.awt.BorderLayout;
+
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Image;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+
 import java.sql.SQLException;
 import java.time.LocalDate;
 
@@ -27,8 +26,8 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
-import main.Conexion;
 import main.GestorUsuarios;
+import modelo.GestorEstadisticas;
 
 public class VentanaEstadisticas extends JFrame {
 
@@ -50,6 +49,7 @@ public class VentanaEstadisticas extends JFrame {
 
     private JLabel lblInfoPeliculas;
     private JLabel lblInfoAgotadas;
+    private GestorEstadisticas gestorEstadisticas = new GestorEstadisticas();
 
     public VentanaEstadisticas(int idUsuario) {
 
@@ -411,156 +411,42 @@ public class VentanaEstadisticas extends JFrame {
             filtroFecha = LocalDate.now().toString().substring(0, 7)
                     + "%";
         }
-
-        try (Connection conexion = Conexion.conectar()) {
-
-            cargarIndicadores(conexion, filtroFecha);
-
-            cargarPeliculasMasAlquiladas(conexion, filtroFecha);
-
-            cargarPeliculasAgotadas(conexion);
-
+        try {
+            cargarIndicadores(filtroFecha);
+            cargarPeliculasMasAlquiladas(filtroFecha);
+            cargarPeliculasAgotadas();
         } catch (SQLException e) {
-
-            JOptionPane.showMessageDialog(this,
-                    "Error al cargar las estadísticas.");
-
+            JOptionPane.showMessageDialog(this, "Error al cargar las estadísticas.");
             e.printStackTrace();
         }
     }
 
     // Cargar los datos de los cuatro recuadros
-    private void cargarIndicadores(Connection conexion,
-            String filtroFecha) throws SQLException {
-
-        // Contar alquileres y calcular ingresos
-        String sqlAlquileres = "SELECT COUNT(*) AS total, "
-                + "SUM(precio) AS ingresos "
-                + "FROM alquileres WHERE fecha_alquiler LIKE ?";
-
-        try (PreparedStatement consulta =
-                     conexion.prepareStatement(sqlAlquileres)) {
-
-            consulta.setString(1, filtroFecha);
-
-            try (ResultSet resultado = consulta.executeQuery()) {
-
-                if (resultado.next()) {
-
-                    lblAlquileres.setText(
-                            String.valueOf(resultado.getInt("total")));
-
-                    lblIngresos.setText(
-                            String.format("%.2f €",
-                                    resultado.getDouble("ingresos")));
-                }
-            }
-        }
-
-        // Contar las devoluciones realizadas
-        String sqlDevoluciones = "SELECT COUNT(*) AS total "
-                + "FROM alquileres WHERE fecha_devolucion LIKE ?";
-
-        try (PreparedStatement consulta =
-                     conexion.prepareStatement(sqlDevoluciones)) {
-
-            consulta.setString(1, filtroFecha);
-
-            try (ResultSet resultado = consulta.executeQuery()) {
-
-                if (resultado.next()) {
-
-                    lblDevoluciones.setText(
-                            String.valueOf(resultado.getInt("total")));
-                }
-            }
-        }
-
-        // Contar los alquileres pendientes actualmente
-        String sqlPendientes = "SELECT COUNT(*) AS total "
-                + "FROM alquileres WHERE fecha_devolucion IS NULL";
-
-        try (PreparedStatement consulta =
-                     conexion.prepareStatement(sqlPendientes);
-             ResultSet resultado = consulta.executeQuery()) {
-
-            if (resultado.next()) {
-
-                lblPendientes.setText(
-                        String.valueOf(resultado.getInt("total")));
-            }
-        }
+    private void cargarIndicadores(String filtroFecha) throws SQLException {
+        Object[] indicadores = gestorEstadisticas.obtenerIndicadores(filtroFecha);
+        lblAlquileres.setText(indicadores[0].toString());
+        lblDevoluciones.setText(indicadores[1].toString());
+        lblPendientes.setText(indicadores[2].toString());
+        lblIngresos.setText(String.format("%.2f €", indicadores[3]));
     }
-
     // Cargar las cinco peliculas mas alquiladas
-    private void cargarPeliculasMasAlquiladas(Connection conexion,
-            String filtroFecha) throws SQLException {
-
-        String sql = "SELECT p.titulo, COUNT(*) AS total, "
-                + "SUM(a.precio) AS ingresos "
-                + "FROM alquileres a "
-                + "JOIN peliculas p ON a.id_pelicula = p.id_pelicula "
-                + "WHERE a.fecha_alquiler LIKE ? "
-                + "GROUP BY p.id_pelicula, p.titulo "
-                + "ORDER BY total DESC, p.titulo "
-                + "LIMIT 5";
-
-        try (PreparedStatement consulta =
-                     conexion.prepareStatement(sql)) {
-
-            consulta.setString(1, filtroFecha);
-
-            try (ResultSet resultado = consulta.executeQuery()) {
-
-                while (resultado.next()) {
-
-                    modeloPeliculas.addRow(new Object[] {
-                        resultado.getString("titulo"),
-                        resultado.getInt("total"),
-                        String.format("%.2f €",
-                                resultado.getDouble("ingresos"))
-                    });
-                }
-            }
+    
+    private void cargarPeliculasMasAlquiladas(String filtroFecha) throws SQLException {
+        for (Object[] fila : gestorEstadisticas.obtenerPeliculasMasAlquiladas(filtroFecha)) {
+            modeloPeliculas.addRow(new Object[] {fila[0], fila[1], String.format("%.2f €", fila[2])});
         }
-
         if (modeloPeliculas.getRowCount() == 0) {
-
-            lblInfoPeliculas.setText(
-                    "No hay alquileres registrados en este periodo.");
+            lblInfoPeliculas.setText("No hay alquileres registrados en este periodo.");
         }
     }
 
     // Cargar las peliculas que no tienen copias disponibles
-    private void cargarPeliculasAgotadas(Connection conexion)
-            throws SQLException {
-
-        String sql = "SELECT p.titulo, p.stock_total "
-                + "FROM peliculas p "
-                + "WHERE p.stock_total <= "
-                + "(SELECT COUNT(*) FROM alquileres a "
-                + "WHERE a.id_pelicula = p.id_pelicula "
-                + "AND a.fecha_devolucion IS NULL) "
-                + "ORDER BY p.titulo";
-
-        try (PreparedStatement consulta =
-                     conexion.prepareStatement(sql);
-             ResultSet resultado = consulta.executeQuery()) {
-
-            while (resultado.next()) {
-
-                modeloAgotadas.addRow(new Object[] {
-                    resultado.getString("titulo"),
-                    resultado.getInt("stock_total"),
-                    0
-                });
-            }
+    private void cargarPeliculasAgotadas() throws SQLException {
+        for (Object[] fila : gestorEstadisticas.obtenerPeliculasAgotadas()) {
+            modeloAgotadas.addRow(fila);
         }
-
         if (modeloAgotadas.getRowCount() == 0) {
-
-            lblInfoAgotadas.setText(
-                    "No hay películas agotadas.");
+            lblInfoAgotadas.setText("No hay películas agotadas actualmente.");
         }
     }
 
