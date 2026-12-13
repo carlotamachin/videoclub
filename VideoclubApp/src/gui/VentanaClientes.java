@@ -101,14 +101,14 @@ public class VentanaClientes extends JFrame {
 			new VentanaDevoluciones(idUsuario);
 			dispose();
 		});
-		
+
 		JButton btnAlquileres = new JButton("Alquileres");
 		btnAlquileres.setBackground(new Color(220, 35, 40));
 		btnAlquileres.setForeground(Color.WHITE);
 
 		btnAlquileres.addActionListener(e -> {
-		    new VentanaAlquileres(idUsuario);
-		    dispose();
+			new VentanaAlquileres(idUsuario);
+			dispose();
 		});
 
 		JButton btnInicio = new JButton("Menú");
@@ -118,14 +118,14 @@ public class VentanaClientes extends JFrame {
 			new VentanaMenuAdmin(idUsuario);
 			dispose();
 		});
-		
+
 		JButton btnEstadisticas = new JButton("Estadísticas");
 		btnEstadisticas.setBackground(new Color(255, 195, 40));
 		btnEstadisticas.setForeground(Color.BLACK);
 
 		btnEstadisticas.addActionListener(e -> {
-		    new VentanaEstadisticas(idUsuario);
-		    dispose();
+			new VentanaEstadisticas(idUsuario);
+			dispose();
 		});
 
 		panelDerecha.add(btnInicio);
@@ -173,6 +173,7 @@ public class VentanaClientes extends JFrame {
 		tablaClientes.setDefaultRenderer(Object.class, new FilaRenderer());
 
 		JScrollPane scrollTabla = new JScrollPane(tablaClientes);
+		scrollTabla.getViewport().setBackground(Color.BLACK);
 		mainPanel.add(scrollTabla, BorderLayout.CENTER);
 
 		sorterClientes = new TableRowSorter<DefaultTableModel>(modeloClientes);
@@ -304,6 +305,40 @@ public class VentanaClientes extends JFrame {
 			}
 		});
 
+		JButton btnAdministrador = new JButton("Convertir en administrador");
+		btnAdministrador.setBackground(new Color(255, 195, 40));
+		btnAdministrador.setForeground(Color.BLACK);
+
+		btnAdministrador.addActionListener(e -> {
+			int fila = tablaClientes.getSelectedRow();
+
+			if (fila == -1) {
+				JOptionPane.showMessageDialog(this, "Selecciona un cliente.");
+				return;
+			}
+
+			int filaModelo = tablaClientes.convertRowIndexToModel(fila);
+			int idCliente = (Integer) modeloClientes.getValueAt(filaModelo, 0);
+			String nombreCliente = modeloClientes.getValueAt(filaModelo, 1).toString();
+
+			int respuesta = JOptionPane.showConfirmDialog(this,
+					"¿Quieres convertir a " + nombreCliente + " en administrador?", "Cambiar tipo de usuario",
+					JOptionPane.YES_NO_OPTION);
+
+			if (respuesta == JOptionPane.YES_OPTION) {
+				GestorUsuarios gestorClientes = new GestorUsuarios();
+
+				if (gestorClientes.convertirEnAdministrador(idCliente)) {
+					cargarClientes();
+					JOptionPane.showMessageDialog(this, "El usuario ahora es administrador.");
+				} else {
+					JOptionPane.showMessageDialog(this, "No se ha podido cambiar el tipo de usuario.");
+				}
+			}
+		});
+
+		panelBotones.add(btnAdministrador);
+
 		panelBotones.add(btnModificar);
 		panelBotones.add(btnEliminar);
 
@@ -334,60 +369,9 @@ public class VentanaClientes extends JFrame {
 	}
 
 	private void anadirCliente() {
-		JTextField txtNombre = new JTextField(20);
-		JTextField txtApellidos = new JTextField(20);
-		JTextField txtCorreo = new JTextField(20);
-		JTextField txtUsuario = new JTextField(20);
-		JPasswordField txtPassword = new JPasswordField(20);
+		new VentanaRegistro(true, idUsuario);
+		dispose();
 
-		JPanel panel = new JPanel(new GridLayout(5, 2, 10, 10));
-
-		panel.add(new JLabel("Nombre:"));
-		panel.add(txtNombre);
-		panel.add(new JLabel("Apellidos:"));
-		panel.add(txtApellidos);
-		panel.add(new JLabel("Correo:"));
-		panel.add(txtCorreo);
-		panel.add(new JLabel("Usuario:"));
-		panel.add(txtUsuario);
-		panel.add(new JLabel("Contraseña:"));
-		panel.add(txtPassword);
-
-		int respuesta = JOptionPane.showConfirmDialog(this, panel, "Añadir cliente", JOptionPane.OK_CANCEL_OPTION);
-
-		if (respuesta == JOptionPane.CANCEL_OPTION) {
-			return;
-		}
-
-		String nombre = txtNombre.getText().trim();
-		String apellidos = txtApellidos.getText().trim();
-		String correo = txtCorreo.getText().trim();
-		String usuario = txtUsuario.getText().trim();
-		String password = new String(txtPassword.getPassword());
-
-		if (nombre.isEmpty() || apellidos.isEmpty() || correo.isEmpty() || usuario.isEmpty() || password.isEmpty()) {
-
-			JOptionPane.showMessageDialog(this, "Debes completar todos los campos.");
-			return;
-		}
-
-		GestorUsuarios gestorClientes = new GestorUsuarios();
-
-		if (gestorClientes.existeCorreo(correo)) {
-			JOptionPane.showMessageDialog(this, "El correo ya está registrado o no se ha podido comprobar.");
-			return;
-		}
-
-		boolean registrado = gestorClientes.registrarUsuario(nombre, apellidos, correo, usuario, password);
-
-		if (registrado) {
-			txtBusqueda.setText("");
-			cargarClientes();
-
-			JOptionPane.showMessageDialog(this, "Cliente añadido correctamente.");
-		} else {
-			JOptionPane.showMessageDialog(this, "No se ha podido añadir el cliente.");
-		}
 	}
 
 	private void cargarClientes() {

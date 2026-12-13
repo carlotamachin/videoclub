@@ -96,6 +96,32 @@ public class GestorNotas {
 		return completada;
 	}
 
+	public boolean modificarNota(int idNota, String texto) {
+		boolean modificada = false;
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING)) {
+
+			String sql = "UPDATE notas_personal SET texto = ? WHERE id_nota = ?";
+
+			PreparedStatement pstmt = con.prepareStatement(sql);
+
+			pstmt.setString(1, texto.trim());
+			pstmt.setInt(2, idNota);
+
+			if (pstmt.executeUpdate() == 1) {
+				modificada = true;
+			}
+
+			pstmt.close();
+
+		} catch (Exception e) {
+			System.err.println("Error al modificar la nota: " + e.getMessage());
+			e.printStackTrace();
+		}
+
+		return modificada;
+	}
+
 	public boolean eliminarNota(int idNota) {
 		boolean eliminada = false;
 
