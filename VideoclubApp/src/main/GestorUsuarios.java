@@ -220,7 +220,7 @@ public class GestorUsuarios {
 
 		try (Connection con = DriverManager.getConnection(CONNECTION_STRING)) {
 
-			//mirar a ver si el cliente tiene alquileres pendientes
+			// mirar a ver si el cliente tiene alquileres pendientes
 			String sql = "SELECT COUNT(*) FROM alquileres WHERE id_usuario = ?";
 			PreparedStatement pstmt = con.prepareStatement(sql);
 
@@ -237,7 +237,7 @@ public class GestorUsuarios {
 			rs.close();
 			pstmt.close();
 
-			//si no tiene alquileres se puede eliminar el cliente
+			// si no tiene alquileres se puede eliminar el cliente
 			if (!tieneAlquileres) {
 				sql = "DELETE FROM usuarios WHERE id_usuario = ? AND tipo_usuario = ?";
 
@@ -259,5 +259,31 @@ public class GestorUsuarios {
 		}
 
 		return eliminado;
+	}
+
+	public boolean convertirEnAdministrador(int idUsuario) {
+		boolean modificado = false;
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING)) {
+
+			String sql = "UPDATE usuarios SET tipo_usuario = ? WHERE id_usuario = ?";
+
+			PreparedStatement pstmt = con.prepareStatement(sql);
+
+			pstmt.setString(1, "administrador");
+			pstmt.setInt(2, idUsuario);
+
+			if (pstmt.executeUpdate() == 1) {
+				modificado = true;
+			}
+
+			pstmt.close();
+
+		} catch (Exception e) {
+			System.err.println("Error al cambiar el tipo de usuario: " + e.getMessage());
+			e.printStackTrace();
+		}
+
+		return modificado;
 	}
 }

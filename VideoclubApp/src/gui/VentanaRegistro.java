@@ -30,10 +30,14 @@ public class VentanaRegistro extends JFrame {
 	private JTextField txtUsuario;
 	private JPasswordField txtPassword;
 	private JPasswordField txtRepetirPassword;
+	private boolean desdeAdmin;
+	private int idAdministrador;
 
-	public VentanaRegistro() {
+	public VentanaRegistro(boolean desdeAdmin, int idAdministrador) {
+		this.desdeAdmin = desdeAdmin;
+		this.idAdministrador = idAdministrador;
 		this.setTitle("Videoclub - Registro");
-		this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+		this.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		mainPanel = new JPanel(new BorderLayout());
 		mainPanel.setBackground(Color.BLACK);
@@ -160,6 +164,29 @@ public class VentanaRegistro extends JFrame {
 		btnRegistro.setBackground(new Color(255, 195, 40));
 
 		btnRegistro.addActionListener(e -> {
+
+			// comprobar que la contraseña tenga al menos una mayuscula, una minuscula y un
+			// numero
+			String password = new String(txtPassword.getPassword());
+
+			boolean mayuscula = false;
+			boolean minuscula = false;
+			boolean numero = false;
+
+			for (int i = 0; i < password.length(); i++) {
+				char caracter = password.charAt(i);
+
+				if (Character.isUpperCase(caracter)) {
+					mayuscula = true;
+				}
+				if (Character.isLowerCase(caracter)) {
+					minuscula = true;
+				}
+				if (Character.isDigit(caracter)) {
+					numero = true;
+				}
+			}
+
 			if (txtNombre.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu nombre.");
 			} else if (txtApellidos.getText().isEmpty()) {
@@ -167,13 +194,23 @@ public class VentanaRegistro extends JFrame {
 			} else if (txtEmail.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu correo.");
 
+			} else if (!txtEmail.getText().contains("@")) {
+				JOptionPane.showMessageDialog(this, "El correo debe contener un @.");
 			} else if (txtUsuario.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu nombre de usuario.");
-			} else if (txtPassword.getPassword().length == 0) {
+			} else if (password.isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu contraseña.");
+			} else if (password.length() < 8) {
+				JOptionPane.showMessageDialog(this, "La contraseña debe tener al menos 8 caracteres.");
+			} else if (!mayuscula) {
+				JOptionPane.showMessageDialog(this, "La contraseña debe tener al menos una mayúscula.");
+			} else if (!minuscula) {
+				JOptionPane.showMessageDialog(this, "La contraseña debe tener al menos una minúscula.");
+			} else if (!numero) {
+				JOptionPane.showMessageDialog(this, "La contraseña debe tener al menos un número.");
 			} else if (txtRepetirPassword.getPassword().length == 0) {
 				JOptionPane.showMessageDialog(this, "Repite tu contraseña.");
-			} else if (!new String(txtPassword.getPassword()).equals(new String(txtRepetirPassword.getPassword()))) {
+			} else if (!password.equals(new String(txtRepetirPassword.getPassword()))) {
 				JOptionPane.showMessageDialog(this, "Las contraseñas no coinciden.");
 			} else {
 				GestorUsuarios gestor = new GestorUsuarios();
@@ -187,10 +224,14 @@ public class VentanaRegistro extends JFrame {
 							txtUsuario.getText(), new String(txtPassword.getPassword()));
 
 					if (registrado) {
-						
+
 						JOptionPane.showMessageDialog(this, "Usuario registrado correctamente.");
 
-						new VentanaLogin();
+						if (desdeAdmin) {
+							new VentanaClientes(idAdministrador);
+						} else {
+							new VentanaLogin();
+						}
 						dispose();
 					} else {
 						JOptionPane.showMessageDialog(this, "No se ha podido registrar el usuario.");
@@ -229,13 +270,26 @@ public class VentanaRegistro extends JFrame {
 
 		panelLogin.add(panelBotonLogin);
 
-		mainPanel.add(panelLogin, BorderLayout.SOUTH);
-	}
-	public static void main(String[] args) {
-	    javax.swing.SwingUtilities.invokeLater(() -> {
-	        new VentanaRegistro();
-	    });
+		if (desdeAdmin) {
+			
+			JPanel panelVolver = new JPanel();
+			panelVolver.setBackground(Color.BLACK);
+			
+			JButton btnVolver = new JButton("Volver a clientes");
+			btnVolver.setBackground(new Color(220, 35, 40));
+			btnVolver.setForeground(Color.WHITE);
+
+			btnVolver.addActionListener(e -> {
+				new VentanaClientes(idAdministrador);
+				dispose();
+			});
+
+			panelVolver.add(btnVolver);
+
+			mainPanel.add(panelVolver, BorderLayout.SOUTH);
+		} else {
+			mainPanel.add(panelLogin, BorderLayout.SOUTH);
+		}
 	}
 
 }
-

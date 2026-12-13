@@ -95,15 +95,15 @@ public class VentanaMenuAdmin extends JFrame {
 			new VentanaPeliculas(true, idUsuario);
 			dispose();
 		});
-		
+
 		// boton de gestion de alquileres
 		JButton btnAlquileres = new JButton("Alquileres");
 		btnAlquileres.setBackground(new Color(220, 35, 40));
 		btnAlquileres.setForeground(Color.WHITE);
 
 		btnAlquileres.addActionListener(e -> {
-		    new VentanaAlquileres(idUsuario);
-		    dispose();
+			new VentanaAlquileres(idUsuario);
+			dispose();
 		});
 
 		// boton de gestion de devoluciones
@@ -115,15 +115,15 @@ public class VentanaMenuAdmin extends JFrame {
 			new VentanaDevoluciones(idUsuario);
 			dispose();
 		});
-		
+
 		// boton de estadisticas
 		JButton btnEstadisticas = new JButton("Estadísticas");
 		btnEstadisticas.setBackground(new Color(255, 195, 40));
 		btnEstadisticas.setForeground(Color.BLACK);
 
 		btnEstadisticas.addActionListener(e -> {
-		    new VentanaEstadisticas(idUsuario);
-		    dispose();
+			new VentanaEstadisticas(idUsuario);
+			dispose();
 		});
 
 		panelDerecha.add(btnInicio);
@@ -187,10 +187,14 @@ public class VentanaMenuAdmin extends JFrame {
 		tablaNotas.getColumnModel().getColumn(1).setPreferredWidth(400);
 
 		JScrollPane scroll = new JScrollPane(tablaNotas);
+		scroll.getViewport().setBackground(Color.BLACK);
 		panelNotas.add(scroll, BorderLayout.CENTER);
 
 		JPanel panelBotones = new JPanel();
 		panelBotones.setBackground(Color.BLACK);
+
+		JButton btnEditar = new JButton("Editar nota");
+		btnEditar.setBackground(new Color(255, 195, 40));
 
 		JButton btnCompletar = new JButton("Marcar como hecha");
 		btnCompletar.setBackground(new Color(255, 195, 40));
@@ -199,6 +203,7 @@ public class VentanaMenuAdmin extends JFrame {
 		btnEliminar.setBackground(new Color(220, 35, 40));
 		btnEliminar.setForeground(Color.WHITE);
 
+		panelBotones.add(btnEditar);
 		panelBotones.add(btnCompletar);
 		panelBotones.add(btnEliminar);
 
@@ -220,6 +225,38 @@ public class VentanaMenuAdmin extends JFrame {
 				cargarNotas();
 			} else {
 				JOptionPane.showMessageDialog(this, "No se ha podido añadir la nota.");
+			}
+		});
+
+		btnEditar.addActionListener(e -> {
+			int fila = tablaNotas.getSelectedRow();
+
+			if (fila == -1) {
+				JOptionPane.showMessageDialog(this, "Selecciona una nota.");
+				return;
+			}
+
+			int filaModelo = tablaNotas.convertRowIndexToModel(fila);
+			int idNota = (Integer) modeloNotas.getValueAt(filaModelo, 0);
+			String textoActual = modeloNotas.getValueAt(filaModelo, 1).toString();
+
+			String nuevoTexto = JOptionPane.showInputDialog(this, "Modifica el texto de la nota:", textoActual);
+
+			if (nuevoTexto == null) {
+				return;
+			}
+
+			if (nuevoTexto.trim().isEmpty()) {
+				JOptionPane.showMessageDialog(this, "La nota no puede estar vacía.");
+				return;
+			}
+
+			GestorNotas gestorNotas = new GestorNotas();
+
+			if (gestorNotas.modificarNota(idNota, nuevoTexto)) {
+				cargarNotas();
+			} else {
+				JOptionPane.showMessageDialog(this, "No se ha podido modificar la nota.");
 			}
 		});
 
@@ -302,6 +339,5 @@ public class VentanaMenuAdmin extends JFrame {
 			modeloNotas.addRow(fila);
 		}
 	}
-
 
 }

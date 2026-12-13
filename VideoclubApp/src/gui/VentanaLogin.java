@@ -84,6 +84,8 @@ public class VentanaLogin extends JFrame {
 		btnLogin.addActionListener(e -> {
 			if (txtCorreo.getText().isEmpty()) {
 				JOptionPane.showMessageDialog(this, "Introduce tu correo.");
+			} else if (!txtCorreo.getText().contains("@")) {
+				JOptionPane.showMessageDialog(this, "El correo debe contener una @.");
 			} else if (txtPassword.getPassword().length == 0) {
 				JOptionPane.showMessageDialog(this, "Introduce tu contraseña.");
 			} else {
@@ -130,7 +132,7 @@ public class VentanaLogin extends JFrame {
 		btnRegistro.setForeground(Color.WHITE);
 
 		btnRegistro.addActionListener(e -> {
-			new VentanaRegistro();
+			new VentanaRegistro(false,-1);
 			dispose();
 		});
 
